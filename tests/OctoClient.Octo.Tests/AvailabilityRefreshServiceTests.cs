@@ -81,6 +81,16 @@ public sealed class AvailabilityRefreshServiceTests
 
         public Task<IReadOnlyList<SupplierProduct>> GetProductsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
+        public Task<SupplierBooking> ReserveAsync(SupplierReservation reservation, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<SupplierBooking> ConfirmAsync(Guid uuid, string fullName, string emailAddress, string? resellerReference, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<SupplierBooking> CancelAsync(Guid uuid, string? reason, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<SupplierBooking> ExtendAsync(Guid uuid, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<SupplierBooking> GetBookingAsync(Guid uuid, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<SupplierAvailability>> GetAvailabilityAsync(string productId, string optionId, DateOnly firstDate, DateOnly lastDate, CancellationToken cancellationToken)
         {
             Asked.Add((productId, optionId, firstDate, lastDate));

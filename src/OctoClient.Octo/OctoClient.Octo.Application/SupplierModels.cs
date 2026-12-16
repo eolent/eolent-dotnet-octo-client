@@ -37,6 +37,22 @@ public sealed record SupplierUnit(string Id, string? InternalName, string? Type,
 /// <param name="Capacity">The capacity, or null.</param>
 public sealed record SupplierAvailability(string Id, string LocalDateTimeStart, string? LocalDateTimeEnd, bool? AllDay, bool? Available, string Status, int? Vacancies, int? Capacity);
 
+/// <summary>What <c>POST /bookings</c> sends: a reservation of the units of one availability, under the booking's own uuid.</summary>
+/// <param name="Uuid">The booking's uuid, made with the draft; the supplier keys the booking on it.</param>
+/// <param name="ProductId">The supplier's product id.</param>
+/// <param name="OptionId">The supplier's option id.</param>
+/// <param name="AvailabilityId">The supplier's availability id.</param>
+/// <param name="UnitIds">The supplier's unit id of each unit item, one per traveller.</param>
+/// <param name="ResellerReference">Our reference, or null.</param>
+public sealed record SupplierReservation(Guid Uuid, string ProductId, string OptionId, string AvailabilityId, IReadOnlyList<string> UnitIds, string? ResellerReference);
+
+/// <summary>A booking as the supplier answers it (OCTO <c>Booking</c>), the fields the module copies.</summary>
+/// <param name="Uuid">The booking's uuid.</param>
+/// <param name="Status">The supplier's status (ON_HOLD, CONFIRMED, CANCELLED, EXPIRED, ...).</param>
+/// <param name="SupplierReference">The supplier's reference, or null.</param>
+/// <param name="UtcExpiresAt">When a hold expires, or null.</param>
+public sealed record SupplierBooking(string? Uuid, string Status, string? SupplierReference, DateTimeOffset? UtcExpiresAt);
+
 /// <summary>How a call to the supplier failed.</summary>
 public enum SupplierFailure
 {

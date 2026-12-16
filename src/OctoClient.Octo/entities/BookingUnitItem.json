@@ -1,0 +1,49 @@
+{
+  "definitionVersion": 2,
+  "module": "Octo",
+  "entity": "BookingUnitItem",
+  "plural": "BookingUnitItems",
+  "apiPath": "bookingunititems",
+  "idParam": "bookingunititemId",
+  "operationPrefix": "octoBookingUnitItems",
+  "fields": [
+    {
+      "name": "supplierUnitId",
+      "type": "string",
+      "required": false,
+      "length": 200
+    },
+    {
+      "name": "bookingId",
+      "type": "guid",
+      "required": true,
+      "reference": "Booking"
+    },
+    {
+      "name": "productUnitId",
+      "type": "guid",
+      "required": true,
+      "reference": "ProductUnit"
+    }
+  ],
+  "create": true,
+  "update": false,
+  "delete": true,
+  "deletePermission": "Delete",
+  "references": {
+    "bookingId": {
+      "entity": "Booking",
+      "apiPath": "bookings",
+      "idParam": "bookingId",
+      "display": "resellerReference",
+      "plural": "Bookings"
+    },
+    "productUnitId": {
+      "entity": "ProductUnit",
+      "apiPath": "productunits",
+      "idParam": "productunitId",
+      "display": "supplierId",
+      "plural": "ProductUnits"
+    }
+  }
+}

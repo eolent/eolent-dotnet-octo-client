@@ -4,5 +4,11 @@
   "Octo.Supplier.NoAnswer.Title": "The supplier did not answer",
   "Octo.Supplier.NoAnswer.Detail": "The supplier did not answer in time ({supplierError}); nothing was changed.",
   "Octo.Supplier.NotConfigured.Title": "The supplier connection is not configured",
-  "Octo.Supplier.NotConfigured.Detail": "The supplier connection is not configured ({supplierError}): set Octo.Supplier.BaseAddress and Octo.Supplier.ApiKey."
+  "Octo.Supplier.NotConfigured.Detail": "The supplier connection is not configured ({supplierError}): set Octo.Supplier.BaseAddress and Octo.Supplier.ApiKey.",
+  "Octo.Booking.NotAllowed.Title": "The booking's state does not allow this action",
+  "Octo.Booking.NotAllowed.Detail": "A booking in the state {status} does not allow {action}; nothing was sent to the supplier.",
+  "Octo.Booking.NoUnitItems.Title": "The booking has no unit items",
+  "Octo.Booking.NoUnitItems.Detail": "Add at least one unit item to the draft before reserving it.",
+  "Octo.Booking.Changed.Title": "The booking was changed meanwhile",
+  "Octo.Booking.Changed.Detail": "The booking was changed by someone else while the supplier was called; read it again."
 }

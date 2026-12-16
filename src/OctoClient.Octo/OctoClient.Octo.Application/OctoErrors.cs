@@ -15,6 +15,19 @@ public static class OctoErrors
     /// <summary>409: the supplier connection is not configured (no key).</summary>
     public const string SupplierNotConfigured = "Octo.Supplier.NotConfigured";
 
+    /// <summary>409: the booking's state does not allow the action; nothing was sent to the supplier.</summary>
+    public const string BookingNotAllowed = "Octo.Booking.NotAllowed";
+
+    /// <summary>409: a booking without unit items cannot be reserved.</summary>
+    public const string BookingNoUnitItems = "Octo.Booking.NoUnitItems";
+
+    /// <summary>409: the booking was changed by someone else while the supplier was called; read it again.</summary>
+    public const string BookingChanged = "Octo.Booking.Changed";
+
+    /// <summary>The 409 of an action the booking's state does not allow.</summary>
+    public static EolentException NotAllowed(string status, string action)
+        => EolentException.Of(BookingNotAllowed, 409, ("status", status), ("action", action));
+
     /// <summary>The 409 problem of a failed call to the supplier. Its arguments are the supplier's code and status, never a credential.</summary>
     public static EolentException From(SupplierCallException failure)
     {

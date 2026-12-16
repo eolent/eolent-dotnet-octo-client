@@ -24,4 +24,19 @@ public interface ISupplierClient
     /// <param name="lastDate">The last local date.</param>
     /// <param name="cancellationToken">The caller's cancellation.</param>
     Task<IReadOnlyList<SupplierAvailability>> GetAvailabilityAsync(string productId, string optionId, DateOnly firstDate, DateOnly lastDate, CancellationToken cancellationToken);
+
+    /// <summary>OCTO <c>POST /bookings</c>: the supplier holds the units. <b>Never repeated automatically</b>: a lost answer is a <see cref="SupplierFailure.NoAnswer" /> for the caller to resolve by a read-back.</summary>
+    Task<SupplierBooking> ReserveAsync(SupplierReservation reservation, CancellationToken cancellationToken);
+
+    /// <summary>OCTO <c>POST /bookings/{uuid}/confirm</c> with the contact. Never repeated automatically.</summary>
+    Task<SupplierBooking> ConfirmAsync(Guid uuid, string fullName, string emailAddress, string? resellerReference, CancellationToken cancellationToken);
+
+    /// <summary>OCTO <c>POST /bookings/{uuid}/cancel</c>. Never repeated automatically.</summary>
+    Task<SupplierBooking> CancelAsync(Guid uuid, string? reason, CancellationToken cancellationToken);
+
+    /// <summary>OCTO <c>POST /bookings/{uuid}/extend</c>. Never repeated automatically.</summary>
+    Task<SupplierBooking> ExtendAsync(Guid uuid, CancellationToken cancellationToken);
+
+    /// <summary>OCTO <c>GET /bookings/{uuid}</c>: what the supplier holds. A query, repeated after a transient failure like every GET.</summary>
+    Task<SupplierBooking> GetBookingAsync(Guid uuid, CancellationToken cancellationToken);
 }

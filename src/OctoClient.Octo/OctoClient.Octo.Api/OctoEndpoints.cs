@@ -21,6 +21,8 @@ public static class OctoEndpoints
         endpoints.MapProductOptionOperations();
         endpoints.MapProductUnitOperations();
         endpoints.MapAvailabilitySlotOperations();
+        endpoints.MapBookingOperations();
+        endpoints.MapBookingUnitItemOperations();
         return endpoints;
     }
 }

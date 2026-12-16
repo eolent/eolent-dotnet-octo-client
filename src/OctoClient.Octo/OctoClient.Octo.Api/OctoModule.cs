@@ -57,5 +57,17 @@ public sealed class OctoModule : EolentModule
         services.TryAddScoped<AvailabilitySlotService>();
         services.TryAddScoped<IAvailabilitySlotLookup>(static provider => provider.GetRequiredService<AvailabilitySlotService>());
         services.AddEolentJob<AvailabilityRefreshJob>(AvailabilityRefreshJob.Name);
+
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IModuleModel, BookingModel>());
+        services.TryAddScoped<IBookingStore, EfBookingStore>();
+        services.TryAddScoped<BookingService>();
+        services.TryAddScoped<IBookingLookup>(static provider => provider.GetRequiredService<BookingService>());
+
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IModuleModel, BookingUnitItemModel>());
+        services.TryAddScoped<IBookingUnitItemStore, EfBookingUnitItemStore>();
+        services.TryAddScoped<BookingUnitItemService>();
+        services.TryAddScoped<IBookingUnitItemLookup>(static provider => provider.GetRequiredService<BookingUnitItemService>());
+        services.TryAddScoped<BookingActionService>();
+        services.AddEolentJob<BookingsReadBackJob>(BookingsReadBackJob.Name);
     }
 }

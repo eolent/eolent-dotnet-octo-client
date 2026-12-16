@@ -75,6 +75,52 @@ public sealed class SupplierClient(HttpClient http, ISupplierSettings settings) 
         return [.. body.Select(Map)];
     }
 
+    /// <inheritdoc />
+    public async Task<SupplierBooking> ReserveAsync(SupplierReservation reservation, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(reservation);
+        var body = new ReservationDto(reservation.Uuid, reservation.ProductId, reservation.OptionId, reservation.AvailabilityId, [.. reservation.UnitIds.Select(static u => new UnitItemDto(u))], reservation.ResellerReference);
+
+        // Not SetRetryable: a POST /bookings whose answer was lost may have made the booking, so it is never repeated (brief, decision 5).
+        return await SendBookingAsync(HttpMethod.Post, "bookings", body, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public Task<SupplierBooking> ConfirmAsync(Guid uuid, string fullName, string emailAddress, string? resellerReference, CancellationToken cancellationToken)
+        => SendBookingAsync(HttpMethod.Post, BookingPath(uuid) + "/confirm", new ConfirmDto(resellerReference, new ContactDto(fullName, emailAddress)), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<SupplierBooking> CancelAsync(Guid uuid, string? reason, CancellationToken cancellationToken)
+        => SendBookingAsync(HttpMethod.Post, BookingPath(uuid) + "/cancel", new CancelDto(reason), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<SupplierBooking> ExtendAsync(Guid uuid, CancellationToken cancellationToken)
+        => SendBookingAsync(HttpMethod.Post, BookingPath(uuid) + "/extend", new ExtendDto(), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<SupplierBooking> GetBookingAsync(Guid uuid, CancellationToken cancellationToken)
+        => SendBookingAsync(HttpMethod.Get, BookingPath(uuid), null, cancellationToken);
+
+    private static string BookingPath(Guid uuid) => "bookings/" + uuid.ToString("D", CultureInfo.InvariantCulture);
+
+    private async Task<SupplierBooking> SendBookingAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+    {
+        var connection = await settings.GetAsync(cancellationToken).ConfigureAwait(false);
+        using var request = new HttpRequestMessage(method, path);
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body, body.GetType(), options: Json);
+        }
+
+        var (answer, _) = await SendAsync<BookingDto>(request, connection, cancellationToken).ConfigureAwait(false);
+        if (string.IsNullOrEmpty(answer.Status))
+        {
+            throw new SupplierCallException(SupplierFailure.Refused, "INVALID_RESPONSE", 200, "A booking without a status.");
+        }
+
+        return new SupplierBooking(answer.Uuid, answer.Status, answer.SupplierReference, answer.UtcExpiresAt);
+    }
+
     private async Task<(T Body, string? NextPage)> GetAsync<T>(string path, SupplierConnection connection, CancellationToken cancellationToken)
         where T : class
     {
@@ -223,6 +269,20 @@ public sealed class SupplierClient(HttpClient http, ISupplierSettings settings) 
     private sealed record AvailabilityQueryDto(string ProductId, string OptionId, string LocalDateStart, string LocalDateEnd);
 
     private sealed record AvailabilityDto(string? Id, string? LocalDateTimeStart, string? LocalDateTimeEnd, bool? AllDay, bool? Available, string? Status, int? Vacancies, int? Capacity);
+
+    private sealed record ReservationDto(Guid Uuid, string ProductId, string OptionId, string AvailabilityId, List<UnitItemDto> UnitItems, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ResellerReference);
+
+    private sealed record UnitItemDto(string UnitId);
+
+    private sealed record ConfirmDto([property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ResellerReference, ContactDto Contact);
+
+    private sealed record ContactDto(string FullName, string EmailAddress);
+
+    private sealed record CancelDto([property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Reason);
+
+    private sealed record ExtendDto;
+
+    private sealed record BookingDto(string? Uuid, string? Status, string? SupplierReference, DateTimeOffset? UtcExpiresAt);
 
     private sealed record ErrorDto(string? Error, string? ErrorMessage, string? ErrorCode);
 

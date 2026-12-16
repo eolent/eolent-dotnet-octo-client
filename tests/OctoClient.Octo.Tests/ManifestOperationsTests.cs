@@ -43,6 +43,7 @@ public sealed class ManifestOperationsTests
             Services(bare.Services);
             using var unloaded = bare.Build();
             unloaded.MapEolentOcto();
+            unloaded.MapEolentAccess(OctoEndpoints.Module);
             if (ManifestOperations.Update(ManifestPath(), OpenApiDocument.Operations(((IEndpointRouteBuilder)unloaded).DataSources), "octo"))
             {
                 // The module under test is loaded from the embedded copy, which only a build refreshes. A run that only updated must not go green by accident: build and run again to check.
@@ -55,6 +56,7 @@ public sealed class ManifestOperationsTests
         Services(builder.Services);
         using var app = builder.Build();
         app.MapEolentOcto();
+        app.MapEolentAccess(OctoEndpoints.Module);
         // An application that maps the access endpoint of the module in its host (app.MapEolentAccess("octo")) maps it here too: it is an operation of the manifest, and the check below reports
         // it as extra when this test does not know it.
         var operations = OpenApiDocument.Operations(((IEndpointRouteBuilder)app).DataSources);

@@ -30,6 +30,12 @@ using OpenTelemetry.Trace;
 // All data belongs to one built-in tenant (Eolent:Tenancy:BuiltInTenantId); there is no tenants module, no tenant resolution and no host principal, and a token needs no tenant claim.
 // The host issues and checks its own tokens (HS256, Tokens:SigningKey in the configuration; AddEolentOwnTokens): the accounts, the passwords and the login are the application's own, and so are the grants (OwnGrantStore).
 // There is no identity module and no identity provider; the stores for settings and features are in memory.
+// `dotnet run -- --hash-password` reads a password on standard input and prints the hash for Accounts:Logins (OwnLogin.cs); it builds nothing else.
+if (OwnLogin.TryRunHashCommand(args, out var hashExitCode))
+{
+    return hashExitCode;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 // Without APP_CONNECTION: the development database of docs/agents/run-locally.md, on the loopback port DB_PORT (5432 when unset). Use only the database this application started.
 var databasePort = builder.Configuration["DB_PORT"] ?? "5432";
@@ -108,6 +114,9 @@ app.MapEolentSettings();
 app.MapEolentJobs();
 
 app.MapEolentOcto();
+// The sign-in of the web project (POST /api/v1/login, OwnLogin.cs) and what the signed-in person may do (GET /api/v1/me/access).
+app.MapOwnLogin();
+app.MapEolentAccess(OctoEndpoints.Module);
 // Your modules' operations go here, one line each: app.MapEolentBilling();
 void Describe(OpenApiOptions options) => options.Title = "OctoClient";
 app.MapEolentOpenApi(Describe);

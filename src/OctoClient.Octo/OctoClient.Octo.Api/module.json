@@ -360,6 +360,13 @@
       "entity": "BookingUnitItem"
     },
     {
+      "operationId": "octoMeAccessGet",
+      "method": "GET",
+      "path": "/api/v1/me/access",
+      "description": "What the current caller may do in the current tenant: the permissions and the features.",
+      "tenancy": "tenantScoped"
+    },
+    {
       "operationId": "octoProductOptionsList",
       "method": "GET",
       "path": "/api/v1/productoptions",

@@ -15,6 +15,9 @@ public sealed class OwnGrantOptions
     /// lists its operators here (environment <c>Accounts__Administrators__0</c>). <c>appsettings.Development.json</c> names the development operator that <c>dev/token.sh</c> mints a token for.
     /// </summary>
     public IList<Guid> Administrators { get; } = [];
+
+    /// <summary>The accounts that may sign in with a password at <c>POST /api/v1/login</c> (<see cref="OwnLogin" />); none by default. <c>dev/up.sh</c> gives the development operator one.</summary>
+    public IList<OwnLoginAccount> Logins { get; } = [];
 }
 
 /// <summary>

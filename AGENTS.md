@@ -2,6 +2,12 @@
 
 Guidance for AI coding agents (and humans) working in this solution. It is an application built on [Eolent](https://github.com/eolent/eolent), the open-source modular framework for multi-tenant business applications. The specification, the architecture decisions (ADRs), and the product and data designs (PRDs and ERDs) of Eolent live in that repository; **when this code and the specification disagree, the specification wins.**
 
+## This application's own rules
+
+- **Sign-in.** `POST /api/v1/login` is the host's own (`src/OctoClient.Host/OwnLogin.cs`): accounts come from `Accounts:Logins` (id, email, name, a PBKDF2 `PasswordHash` that `dotnet run --project src/OctoClient.Host -- --hash-password` prints from standard input; never a password). Who is an administrator is `Accounts:Administrators`. `dev/up.sh` makes a password for the development operator once (`dev/.run/admin-password`, ignored by git), passes only its hash to the host, and prints it.
+- **Screens.** `web/src/modules/octo/` started from `eolent-web screens --definition src/OctoClient.Octo/entities/<Entity>.json` and is edited by hand since (the booking actions, the confirm form, the slots and Book, the sync). Do not regenerate over it; `booking-actions.ts` mirrors `BookingStateMachine.Allows` and must change with it.
+- Read `NOTES.md` (decisions, newest last) before changing the Octo module.
+
 ## Layout
 
 ```

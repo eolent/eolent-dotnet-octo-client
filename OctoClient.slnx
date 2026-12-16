@@ -12,6 +12,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OctoClient.Architecture.Tests/OctoClient.Architecture.Tests.csproj" />
+    <Project Path="tests/OctoClient.Host.Tests/OctoClient.Host.Tests.csproj" />
     <Project Path="tests/OctoClient.Octo.Tests/OctoClient.Octo.Tests.csproj" />
   </Folder>
 </Solution>

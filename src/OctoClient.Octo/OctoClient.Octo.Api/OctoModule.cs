@@ -41,6 +41,8 @@ public sealed class OctoModule : EolentModule
         services.TryAddScoped<ISupplierSettings, SupplierSettings>();
         services.TryAddScoped<IProductMirrorStore, EfProductMirrorStore>();
         services.TryAddScoped<ProductSyncService>();
+        services.TryAddScoped<IAvailabilityMirrorStore, EfAvailabilityMirrorStore>();
+        services.TryAddScoped<AvailabilityRefreshService>();
 
         // Retries stay at the kernel's default, which repeats only GET, HEAD and OPTIONS: a POST (POST /bookings) is never repeated automatically.
         services.AddEolentHttpClient<ISupplierClient, SupplierClient>(SupplierClient.Name, static o =>
@@ -49,5 +51,11 @@ public sealed class OctoModule : EolentModule
             o.Authentication = OutgoingAuthentication.Bearer(SupplierClient.ApiKeySetting);
         });
         services.AddEolentJob<ProductsSyncJob>(ProductsSyncJob.Name);
+
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IModuleModel, AvailabilitySlotModel>());
+        services.TryAddScoped<IAvailabilitySlotStore, EfAvailabilitySlotStore>();
+        services.TryAddScoped<AvailabilitySlotService>();
+        services.TryAddScoped<IAvailabilitySlotLookup>(static provider => provider.GetRequiredService<AvailabilitySlotService>());
+        services.AddEolentJob<AvailabilityRefreshJob>(AvailabilityRefreshJob.Name);
     }
 }

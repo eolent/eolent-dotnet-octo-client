@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net.Http;
+using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -58,10 +60,31 @@ public sealed class SupplierClient(HttpClient http, ISupplierSettings settings) 
         throw new SupplierCallException(SupplierFailure.Refused, "TOO_MANY_PAGES", 200, "The supplier kept sending Octo-Next-Page.");
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<SupplierAvailability>> GetAvailabilityAsync(string productId, string optionId, DateOnly firstDate, DateOnly lastDate, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(productId);
+        ArgumentException.ThrowIfNullOrEmpty(optionId);
+        var connection = await settings.GetAsync(cancellationToken).ConfigureAwait(false);
+        var query = new AvailabilityQueryDto(productId, optionId, firstDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), lastDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        using var request = new HttpRequestMessage(HttpMethod.Post, "availability") { Content = JsonContent.Create(query, options: Json) };
+
+        // A query: OCTO documents it as changing nothing, so a transient failure may repeat it (never so for POST /bookings).
+        request.SetRetryable();
+        var (body, _) = await SendAsync<List<AvailabilityDto>>(request, connection, cancellationToken).ConfigureAwait(false);
+        return [.. body.Select(Map)];
+    }
+
     private async Task<(T Body, string? NextPage)> GetAsync<T>(string path, SupplierConnection connection, CancellationToken cancellationToken)
         where T : class
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        return await SendAsync<T>(request, connection, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<(T Body, string? NextPage)> SendAsync<T>(HttpRequestMessage request, SupplierConnection connection, CancellationToken cancellationToken)
+        where T : class
+    {
         AddHeaders(request, connection);
         HttpResponseMessage response;
         try
@@ -186,6 +209,20 @@ public sealed class SupplierClient(HttpClient http, ISupplierSettings settings) 
                 u.InternalName,
                 u.Type,
                 u.Reference))]))]);
+
+    private static SupplierAvailability Map(AvailabilityDto item)
+    {
+        if (string.IsNullOrEmpty(item.Id) || string.IsNullOrEmpty(item.LocalDateTimeStart) || string.IsNullOrEmpty(item.Status))
+        {
+            throw new SupplierCallException(SupplierFailure.Refused, "INVALID_RESPONSE", 200, "An availability without an id, a start or a status.");
+        }
+
+        return new SupplierAvailability(item.Id, item.LocalDateTimeStart, item.LocalDateTimeEnd, item.AllDay, item.Available, item.Status, item.Vacancies, item.Capacity);
+    }
+
+    private sealed record AvailabilityQueryDto(string ProductId, string OptionId, string LocalDateStart, string LocalDateEnd);
+
+    private sealed record AvailabilityDto(string? Id, string? LocalDateTimeStart, string? LocalDateTimeEnd, bool? AllDay, bool? Available, string? Status, int? Vacancies, int? Capacity);
 
     private sealed record ErrorDto(string? Error, string? ErrorMessage, string? ErrorCode);
 

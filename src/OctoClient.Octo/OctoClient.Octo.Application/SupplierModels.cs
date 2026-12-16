@@ -26,6 +26,17 @@ public sealed record SupplierOption(string Id, string? InternalName, bool IsDefa
 /// <param name="Reference">The supplier's reference of the unit.</param>
 public sealed record SupplierUnit(string Id, string? InternalName, string? Type, string? Reference);
 
+/// <summary>One availability of an option as the supplier answers it (OCTO <c>POST /availability</c>). The id and the local times are kept as the supplier sends them.</summary>
+/// <param name="Id">The supplier's availability id (an ISO-8601 local date or date-time), the id a booking names.</param>
+/// <param name="LocalDateTimeStart">The local start, with its offset.</param>
+/// <param name="LocalDateTimeEnd">The local end, with its offset, or null.</param>
+/// <param name="AllDay">Whether it lasts the whole day (OPENING_HOURS products).</param>
+/// <param name="Available">Whether it can be booked.</param>
+/// <param name="Status">AVAILABLE, LIMITED, SOLD_OUT, FREESALE or CLOSED.</param>
+/// <param name="Vacancies">The places left, or null when the supplier sends none (FREESALE).</param>
+/// <param name="Capacity">The capacity, or null.</param>
+public sealed record SupplierAvailability(string Id, string LocalDateTimeStart, string? LocalDateTimeEnd, bool? AllDay, bool? Available, string Status, int? Vacancies, int? Capacity);
+
 /// <summary>How a call to the supplier failed.</summary>
 public enum SupplierFailure
 {

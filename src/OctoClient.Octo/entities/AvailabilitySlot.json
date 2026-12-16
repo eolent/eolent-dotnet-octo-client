@@ -1,0 +1,79 @@
+{
+  "definitionVersion": 2,
+  "module": "Octo",
+  "entity": "AvailabilitySlot",
+  "plural": "AvailabilitySlots",
+  "apiPath": "availabilityslots",
+  "idParam": "availabilityslotId",
+  "operationPrefix": "octoAvailabilitySlots",
+  "fields": [
+    {
+      "name": "supplierId",
+      "type": "string",
+      "required": true,
+      "length": 200
+    },
+    {
+      "name": "productOptionId",
+      "type": "guid",
+      "required": true,
+      "reference": "ProductOption"
+    },
+    {
+      "name": "localDate",
+      "type": "date",
+      "required": true
+    },
+    {
+      "name": "localDateTimeStart",
+      "type": "string",
+      "required": true,
+      "length": 40
+    },
+    {
+      "name": "localDateTimeEnd",
+      "type": "string",
+      "required": false,
+      "length": 40
+    },
+    {
+      "name": "allDay",
+      "type": "bool",
+      "required": false
+    },
+    {
+      "name": "available",
+      "type": "bool",
+      "required": false
+    },
+    {
+      "name": "status",
+      "type": "string",
+      "required": true,
+      "length": 40
+    },
+    {
+      "name": "vacancies",
+      "type": "int",
+      "required": false
+    },
+    {
+      "name": "capacity",
+      "type": "int",
+      "required": false
+    }
+  ],
+  "create": false,
+  "update": false,
+  "delete": false,
+  "deletePermission": "Delete",
+  "references": {
+    "productOptionId": {
+      "entity": "ProductOption",
+      "apiPath": "productoptions",
+      "idParam": "productoptionId",
+      "display": "supplierId",
+      "plural": "ProductOptions"
+    }
+  }
+}

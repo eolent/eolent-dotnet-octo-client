@@ -29,6 +29,7 @@ public sealed partial class ProductSyncService
     private readonly IIdGenerator _ids;
     private readonly TimeProvider _time;
     private readonly ILogger<ProductSyncService> _logger;
+    private readonly List<Guid> _removedOptions = [];
 
     /// <summary>Creates the service.</summary>
     public ProductSyncService(ISupplierClient supplier, IProductMirrorStore store, IUnitOfWork unit, IIdGenerator ids, TimeProvider time, ILogger<ProductSyncService> logger)
@@ -92,6 +93,7 @@ public sealed partial class ProductSyncService
         var optionsOf = mirror.Options.ToLookup(static o => o.ProductId);
         var unitsOf = mirror.Units.ToLookup(static u => u.ProductOptionId);
         int added = 0, updated = 0, removed = 0;
+        _removedOptions.Clear();
 
         foreach (var source in products)
         {
@@ -127,6 +129,8 @@ public sealed partial class ProductSyncService
             removed++;
         }
 
+        // A removed option takes its availability slots with it.
+        await _store.RemoveSlotsAsync(_removedOptions, cancellationToken).ConfigureAwait(false);
         await _unit.CommitAsync(cancellationToken).ConfigureAwait(false);
         return new ProductSyncResult(added, updated, removed);
     }
@@ -206,6 +210,7 @@ public sealed partial class ProductSyncService
         }
 
         _store.Remove(option);
+        _removedOptions.Add(option.Id);
     }
 
     private static bool Copy(SupplierProduct source, Product target)

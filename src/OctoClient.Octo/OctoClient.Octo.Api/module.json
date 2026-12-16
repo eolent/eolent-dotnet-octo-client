@@ -45,6 +45,20 @@
       "name": "Octo.Jobs.Run",
       "displayName": "Start the jobs",
       "parent": "Octo.Jobs"
+    },
+    {
+      "name": "Octo.AvailabilitySlots",
+      "displayName": "AvailabilitySlots"
+    },
+    {
+      "name": "Octo.AvailabilitySlots.Read",
+      "displayName": "Read AvailabilitySlots",
+      "parent": "Octo.AvailabilitySlots"
+    },
+    {
+      "name": "Octo.AvailabilitySlots.Refresh",
+      "displayName": "Refresh the availability of an option from the supplier",
+      "parent": "Octo.AvailabilitySlots"
     }
   ],
   "settings": [
@@ -103,6 +117,11 @@
       "name": "ProductUnit",
       "tenancy": "tenantScoped",
       "auditing": true
+    },
+    {
+      "name": "AvailabilitySlot",
+      "tenancy": "tenantScoped",
+      "auditing": true
     }
   ],
   "jobs": [
@@ -113,9 +132,35 @@
       },
       "tenancy": "perTenant",
       "runPermission": "Octo.Jobs.Run"
+    },
+    {
+      "name": "Octo.Availability.Refresh",
+      "schedule": {
+        "cron": "*/15 * * * *"
+      },
+      "tenancy": "perTenant",
+      "runPermission": "Octo.Jobs.Run"
     }
   ],
   "operations": [
+    {
+      "operationId": "octoAvailabilitySlotsList",
+      "method": "GET",
+      "path": "/api/v1/availabilityslots",
+      "description": "The AvailabilitySlots of the current tenant.",
+      "permission": "Octo.AvailabilitySlots.Read",
+      "tenancy": "tenantScoped",
+      "entity": "AvailabilitySlot"
+    },
+    {
+      "operationId": "octoAvailabilitySlotsGet",
+      "method": "GET",
+      "path": "/api/v1/availabilityslots/{availabilityslotId}",
+      "description": "One AvailabilitySlot of the current tenant.",
+      "permission": "Octo.AvailabilitySlots.Read",
+      "tenancy": "tenantScoped",
+      "entity": "AvailabilitySlot"
+    },
     {
       "operationId": "octoProductOptionsList",
       "method": "GET",
@@ -133,6 +178,15 @@
       "permission": "Octo.ProductOptions.Read",
       "tenancy": "tenantScoped",
       "entity": "ProductOption"
+    },
+    {
+      "operationId": "octoProductOptionsRefreshAvailability",
+      "method": "POST",
+      "path": "/api/v1/productoptions/{productoptionId}/actions/refresh-availability",
+      "description": "Reads the option's availability from the supplier for the product's today and the days after it (days, default the setting Octo.Availability.Days) and replaces the option's slots in that window. 409 when the supplier fails; the slots then stay as they were.",
+      "permission": "Octo.AvailabilitySlots.Refresh",
+      "tenancy": "tenantScoped",
+      "entity": "AvailabilitySlot"
     },
     {
       "operationId": "octoProductsList",

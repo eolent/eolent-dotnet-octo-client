@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,4 +35,7 @@ public interface IProductMirrorStore
 
     /// <summary>Marks a unit for removal.</summary>
     void Remove(ProductUnit entity);
+
+    /// <summary>Marks every availability slot of these options for removal (the options are being removed).</summary>
+    Task RemoveSlotsAsync(IReadOnlyCollection<Guid> optionIds, CancellationToken cancellationToken);
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,4 +13,15 @@ public interface ISupplierClient
 {
     /// <summary>Every product of the supplier: all the pages of <c>GET /products</c>, following <c>Octo-Next-Page</c> until it is absent.</summary>
     Task<IReadOnlyList<SupplierProduct>> GetProductsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The availability of one option on the local dates <paramref name="firstDate" /> to <paramref name="lastDate" /> (both included, in the product's time zone): OCTO <c>POST /availability</c> with
+    /// <c>localDateStart</c> and <c>localDateEnd</c>. A query that changes nothing, so it is repeated after a transient failure like a GET.
+    /// </summary>
+    /// <param name="productId">The supplier's product id.</param>
+    /// <param name="optionId">The supplier's option id.</param>
+    /// <param name="firstDate">The first local date.</param>
+    /// <param name="lastDate">The last local date.</param>
+    /// <param name="cancellationToken">The caller's cancellation.</param>
+    Task<IReadOnlyList<SupplierAvailability>> GetAvailabilityAsync(string productId, string optionId, DateOnly firstDate, DateOnly lastDate, CancellationToken cancellationToken);
 }

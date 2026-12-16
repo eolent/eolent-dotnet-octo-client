@@ -20,6 +20,7 @@ public static class OctoEndpoints
         endpoints.MapProductOperations();
         endpoints.MapProductOptionOperations();
         endpoints.MapProductUnitOperations();
+        endpoints.MapAvailabilitySlotOperations();
         return endpoints;
     }
 }

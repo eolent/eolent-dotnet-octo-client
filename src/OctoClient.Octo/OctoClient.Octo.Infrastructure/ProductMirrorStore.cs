@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Eolent.Kernel.Data;
@@ -37,4 +39,18 @@ public sealed class EfProductMirrorStore(EolentDbContext context) : IProductMirr
 
     /// <inheritdoc />
     public void Remove(ProductUnit entity) => context.Set<ProductUnit>().Remove(entity ?? throw new ArgumentNullException(nameof(entity)));
+
+    /// <inheritdoc />
+    public async Task RemoveSlotsAsync(IReadOnlyCollection<Guid> optionIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(optionIds);
+        if (optionIds.Count == 0)
+        {
+            return;
+        }
+
+        var wanted = optionIds.ToList();
+        var slots = await context.Set<AvailabilitySlot>().Where(s => wanted.Contains(s.ProductOptionId)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        context.Set<AvailabilitySlot>().RemoveRange(slots);
+    }
 }

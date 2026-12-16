@@ -36,6 +36,14 @@ public sealed class ProductSyncServiceTests
         public void Remove(ProductOption entity) => Options.Remove(entity);
 
         public void Remove(ProductUnit entity) => Units.Remove(entity);
+
+        public List<Guid> SlotsRemovedFor { get; } = [];
+
+        public Task RemoveSlotsAsync(IReadOnlyCollection<Guid> optionIds, CancellationToken cancellationToken)
+        {
+            SlotsRemovedFor.AddRange(optionIds);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class CountingUnit : IUnitOfWork
@@ -59,6 +67,8 @@ public sealed class ProductSyncServiceTests
         public Func<IReadOnlyList<SupplierProduct>> Answer { get; set; } = static () => [];
 
         public Task<IReadOnlyList<SupplierProduct>> GetProductsAsync(CancellationToken cancellationToken) => Task.FromResult(Answer());
+
+        public Task<IReadOnlyList<SupplierAvailability>> GetAvailabilityAsync(string productId, string optionId, DateOnly firstDate, DateOnly lastDate, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private static SupplierProduct Walk(string name = "Harbour walk", params SupplierOption[] options)
@@ -135,6 +145,9 @@ public sealed class ProductSyncServiceTests
         Assert.Equal(new ProductSyncResult(0, 0, 1), result);
         var tour = Assert.Single(mirror.Products);
         var option = Assert.Single(mirror.Options);
+        // The removed option's availability slots go with it.
+        Assert.Single(mirror.SlotsRemovedFor);
+        Assert.DoesNotContain(option.Id, mirror.SlotsRemovedFor);
         Assert.Equal(tour.Id, option.ProductId);
         Assert.Equal(option.Id, Assert.Single(mirror.Units).ProductOptionId);
     }

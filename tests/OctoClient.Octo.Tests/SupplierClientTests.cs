@@ -138,4 +138,68 @@ public sealed class SupplierClientTests
         Assert.Equal(SupplierFailure.NoAnswer, first.Failure);
         Assert.Equal(SupplierFailure.NoAnswer, second.Failure);
     }
+
+    /// <summary>Keeps the body of each request before the client disposes it.</summary>
+    private sealed class BodyRecorder(Func<HttpResponseMessage> answer) : HttpMessageHandler
+    {
+        public ConcurrentQueue<(HttpMethod Method, string Uri, string Body)> Requests { get; } = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
+            Requests.Enqueue((request.Method, request.RequestUri!.AbsoluteUri, body));
+            return answer();
+        }
+    }
+
+    private const string Availability = """
+        [{"id":"2026-12-16T17:00:00+09:00","localDateTimeStart":"2026-12-16T17:00:00+09:00","localDateTimeEnd":"2026-12-16T19:00:00+09:00","allDay":false,"available":true,"status":"AVAILABLE","vacancies":10,"capacity":10,"openingHours":[]},
+         {"id":"2026-12-16T19:00:00+09:00","localDateTimeStart":"2026-12-16T19:00:00+09:00","localDateTimeEnd":"2026-12-16T21:00:00+09:00","allDay":false,"available":true,"status":"FREESALE","vacancies":null,"capacity":null,"openingHours":[]}]
+        """;
+
+    [Fact]
+    public async Task Availability_is_asked_for_the_suppliers_product_and_option_and_the_local_dates()
+    {
+        var stub = new BodyRecorder(Answer(HttpStatusCode.OK, Availability));
+
+        var slots = await Client(stub).GetAvailabilityAsync("p2", "EVENING", new DateOnly(2026, 12, 16), new DateOnly(2026, 12, 18), CancellationToken.None);
+
+        var (method, uri, body) = Assert.Single(stub.Requests);
+        Assert.Equal(HttpMethod.Post, method);
+        Assert.Equal("https://supplier.test/octo/availability", uri);
+        Assert.Contains("\"productId\":\"p2\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"optionId\":\"EVENING\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"localDateStart\":\"2026-12-16\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"localDateEnd\":\"2026-12-18\"", body, StringComparison.Ordinal);
+        Assert.Equal(["2026-12-16T17:00:00+09:00", "2026-12-16T19:00:00+09:00"], slots.Select(static s => s.Id));
+        Assert.Equal((10, "AVAILABLE"), (slots[0].Vacancies, slots[0].Status));
+    }
+
+    [Fact]
+    public async Task A_FREESALE_availability_keeps_no_vacancies()
+    {
+        var slots = await Client(new BodyRecorder(Answer(HttpStatusCode.OK, Availability))).GetAvailabilityAsync("p2", "EVENING", new DateOnly(2026, 12, 16), new DateOnly(2026, 12, 16), CancellationToken.None);
+
+        Assert.Equal(("FREESALE", null, null), (slots[1].Status, slots[1].Vacancies, slots[1].Capacity));
+    }
+
+    [Fact]
+    public async Task An_availability_error_is_a_refusal_with_the_suppliers_code()
+    {
+        var stub = new BodyRecorder(Answer(HttpStatusCode.BadRequest, """{"error":"INVALID_OPTION_ID","errorMessage":"Unknown product or option."}"""));
+
+        var failure = await Assert.ThrowsAsync<SupplierCallException>(() => Client(stub).GetAvailabilityAsync("p2", "NOPE", new DateOnly(2026, 12, 16), new DateOnly(2026, 12, 16), CancellationToken.None));
+
+        Assert.Equal((SupplierFailure.Refused, "INVALID_OPTION_ID", 400), (failure.Failure, failure.SupplierError, failure.Status));
+    }
+
+    [Fact]
+    public async Task An_availability_without_an_id_is_a_refusal()
+    {
+        var stub = new BodyRecorder(Answer(HttpStatusCode.OK, """[{"localDateTimeStart":"2026-12-16T17:00:00+09:00","status":"AVAILABLE"}]"""));
+
+        var failure = await Assert.ThrowsAsync<SupplierCallException>(() => Client(stub).GetAvailabilityAsync("p2", "EVENING", new DateOnly(2026, 12, 16), new DateOnly(2026, 12, 16), CancellationToken.None));
+
+        Assert.Equal("INVALID_RESPONSE", failure.SupplierError);
+    }
 }

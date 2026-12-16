@@ -27,3 +27,22 @@ A short log, newest last: deviations from the brief's "What is decided", design 
 - The official `products.hurl` fails at line 18 on hurl 8.1.0 for a reason in the suite, not the application (FINDINGS.md, item 1). A copy with only the hurl-incompatible filters rewritten (`nth 0` removed, `includes` replaced by `==` on one-match filters, and the two header-log checks verified by hand from `/__fake/log` instead) passes all 14 requests against this application. `products-failures.hurl` passes unchanged.
 - No sync error is kept outside the jobs module's run record and the log. A sync started through the API answers the 409 and logs a warning without the key.
 - Availability, bookings and screens come in OC3 to OC5.
+
+## Stage OC3: the availability mirror
+
+### Choices
+
+- **`AvailabilitySlot`** (made with `add_entity`, `noCreate`/`noUpdate`): `supplierId` (the availability id, kept as the supplier sends it), `productOptionId`, `localDate`, `localDateTimeStart`, `localDateTimeEnd`, `allDay`, `available`, `status`, `vacancies`, `capacity`. `localDateTimeStart`/`End` are **strings, exactly as the supplier sends them**, with the local offset. A `datetime` field would turn them into UTC and lose the local time a person books. `localDate` (the date part of the start) is ours: it is what the window replaces by. `status` is free text, not a fixed list, so a status OCTO adds later does not break the refresh. `vacancies` and `capacity` are null when the supplier sends none (FREESALE).
+- **Indexes** (changed by hand from the generated ones): unique `(tenant, productOptionId, supplierId)`, because an availability id is a local date-time and repeats across options; and `(tenant, productOptionId, localDate)` for the window.
+- **The window** is the product's today in the product's time zone (`TimeZoneInfo`, IANA ids), plus the `days - 1` days after it. UTC is used when the product has no time zone or one the machine does not know. `days` must be between 1 and 366 (a 400 otherwise). Without a body or without `days`, the window comes from the setting `Octo.Availability.Days`.
+- **The refresh is a replace, matched on the availability id.** A slot the supplier still answers keeps its row and id, with its fields updated. A new one is added, and one no longer answered inside the window is removed. Slots outside the window (yesterday's, or past the window) are left alone. A slot the supplier answers outside the asked window is not kept, so `slots` counts the slots in the window. I kept stable ids so that bookings (OC4) can keep `availabilitySlotId` across refreshes.
+- **The order of a refresh**: read the option and its product, then call the supplier with no transaction open, then validate the answer (a repeated id, a start without a `YYYY-MM-DD` date, or an id too long for the column is a 409 `INVALID_RESPONSE`/`DUPLICATE_ID`), and only then apply the difference in one serialisable unit of work. A failed call writes nothing, so the slots stay as they were.
+- **The supplier call** is `POST /availability` with `productId`, `optionId`, `localDateStart` and `localDateEnd`. It is marked `SetRetryable`: OCTO documents it as a query, so it may be repeated after a transient failure like a GET. `POST /bookings` will not be marked.
+- **Permission** `Octo.AvailabilitySlots.Refresh` for the action `octoProductOptionsRefreshAvailability`. The path parameter is `{productoptionId}`, like the generated routes of the option.
+- **The job** `Octo.Availability.Refresh` (`*/15 * * * *`, UTC, per tenant) refreshes every option with the window of the setting, one option after the other. An option that fails keeps its slots and does not stop the others. If any option fails, the run throws the first failure at the end, so the jobs module records the run as failed. An option that the product sync removed meanwhile (404) is skipped.
+- **The product sync now also removes the slots of the options it removes** (`IProductMirrorStore.RemoveSlotsAsync`), in the same commit. A slot never outlives its option.
+
+### Left
+
+- The job refreshes options one after the other, with one supplier call each. With many options a run is as long as the sum of the calls. `POST /availability/batch` would cut this, but the fake supplier and the suites do not use it.
+- Bookings (OC4) will refer to a slot. A refresh that removes a slot a booking refers to is not yet handled (the booking keeps the supplier's availability id).

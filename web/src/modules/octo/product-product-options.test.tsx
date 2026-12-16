@@ -13,7 +13,6 @@ const productOption = {
   name: "Sample name",
   supplierId: "Sample supplierId",
   productId: "22222222-2222-4222-8222-222222222222",
-  internalName: "Sample internalName",
   isDefault: false,
   version: "v1",
   createdAt: "2026-11-26T10:00:00Z",
@@ -36,7 +35,7 @@ describe("the product options of a product", () => {
   it("lists the product options whose product id is the open one", async () => {
     const { client, calls } = fakeClient(answers);
     section(client, ["Octo.ProductOptions.Read"]);
-    expect(await screen.findByText("Sample supplierId")).toBeTruthy();
+    expect(await screen.findByText("Sample name")).toBeTruthy();
     const read = calls.find((c) => c.method === "GET" && c.path === "/api/v1/productoptions")?.options as { filter: Record<string, string> };
     expect(read.filter).toEqual({ productId: "22222222-2222-4222-8222-222222222222" });
   });

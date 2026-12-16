@@ -15,7 +15,7 @@ using OctoClient.Octo.Domain;
 namespace OctoClient.Octo.Api;
 
 /// <summary>A ProductUnit as the API shows it: <c>id</c>, <c>createdAt</c> and <c>updatedAt</c> are on every persisted resource (spec/api-conventions.md section 4); <c>version</c> is the concurrency token.</summary>
-public sealed record ProductUnitResponse(Guid Id, string? InternalName, string SupplierId, Guid ProductOptionId, string? Type, string? Reference, string Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+public sealed record ProductUnitResponse(Guid Id, string Name, string SupplierId, Guid ProductOptionId, string? Type, string Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
 
 /// <summary>The envelope of a list (spec/api-conventions.md section 5).</summary>
 public sealed record ProductUnitListResponse(IReadOnlyList<ProductUnitResponse> Items, string? NextCursor, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TotalCount = null);
@@ -52,7 +52,7 @@ public static class ProductUnitEndpoints
         return endpoints;
     }
 
-    private static ProductUnitResponse Show(ProductUnit entity) => new(entity.Id, entity.InternalName, entity.SupplierId, entity.ProductOptionId, entity.Type, entity.Reference, entity.Version, entity.CreatedAt, entity.UpdatedAt);
+    private static ProductUnitResponse Show(ProductUnit entity) => new(entity.Id, entity.Name, entity.SupplierId, entity.ProductOptionId, entity.Type, entity.Version, entity.CreatedAt, entity.UpdatedAt);
 
     private static async Task<IResult> GetAsync(string productunitId, HttpContext context, ProductUnitService service)
     {
@@ -86,7 +86,7 @@ public static class ProductUnitEndpoints
                 throw new EolentValidationException([ValidationItem.InvalidParameter("cursor")]);
             }
 
-            // A search has no total and its own order (by SupplierId): asking for either is refused, not ignored.
+            // A search has no total and its own order (by Name): asking for either is refused, not ignored.
             if (request.IncludeTotal)
             {
                 throw new EolentValidationException([ValidationItem.InvalidParameter("includeTotal")]);

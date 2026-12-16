@@ -7,7 +7,7 @@ namespace OctoClient.Octo.Contracts;
 
 /// <summary>What another module learns about a BookingUnitItem: the facts it may keep a copy of in an issued document (ADR 0009, rule 4).</summary>
 /// <param name="Id">The identifier.</param>
-/// <param name="Name">What names the row (its SupplierUnitId).</param>
+/// <param name="Name">What names the row (its UnitType).</param>
 public sealed record BookingUnitItemInfo(Guid Id, string Name);
 
 /// <summary>
@@ -25,6 +25,6 @@ public interface IBookingUnitItemLookup
     /// <summary>The rows with these ids (at most <see cref="MaxItems"/> ids); an id the current tenant does not own is left out.</summary>
     Task<IReadOnlyList<BookingUnitItemInfo>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
-    /// <summary>The rows whose SupplierUnitId contains the text (the case does not matter), at most <paramref name="limit"/> (1 to <see cref="MaxItems"/>).</summary>
+    /// <summary>The rows whose UnitType contains the text (the case does not matter), at most <paramref name="limit"/> (1 to <see cref="MaxItems"/>).</summary>
     Task<IReadOnlyList<BookingUnitItemInfo>> SearchAsync(string text, int limit, CancellationToken cancellationToken);
 }

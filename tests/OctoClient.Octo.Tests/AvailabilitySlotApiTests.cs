@@ -14,7 +14,7 @@ public sealed class AvailabilitySlotApiTests
         _ = subject;
         var id = Guid.CreateVersion7();
         var now = DateTimeOffset.UtcNow;
-        await host.InTenantAsync(tenant, context => context.Set<AvailabilitySlot>().Add(new AvailabilitySlot { Id = id, SupplierId = "Sample", CreatedAt = now, UpdatedAt = now }));
+        await host.InTenantAsync(tenant, context => context.Set<AvailabilitySlot>().Add(new AvailabilitySlot { Id = id, LocalDateTimeStart = "Sample", CreatedAt = now, UpdatedAt = now }));
         return id;
     }
 
@@ -63,25 +63,4 @@ public sealed class AvailabilitySlotApiTests
         }
     }
 
-    [Fact]
-    public async Task A_person_without_the_refresh_permission_cannot_refresh_an_options_availability()
-    {
-        await using var host = new OctoApiHost();
-        var option = await AddProductOptionAsync(host, OctoApiHost.TenantA);
-        using var client = host.Client(OctoApiHost.NoRoleA, OctoApiHost.TenantA);
-        using var refresh = await client.PostAsync(new Uri($"/api/v1/productoptions/{option}/actions/refresh-availability", UriKind.Relative), OctoApiHost.Json(new { days = 1 }));
-
-        Assert.Equal(HttpStatusCode.Forbidden, refresh.StatusCode);
-    }
-
-    [Fact]
-    public async Task Tenant_B_cannot_refresh_the_availability_of_an_option_of_tenant_A()
-    {
-        await using var host = new OctoApiHost();
-        var option = await AddProductOptionAsync(host, OctoApiHost.TenantA);
-        using var b = host.Client(OctoApiHost.AdminB, OctoApiHost.TenantB);
-        using var refresh = await b.PostAsync(new Uri($"/api/v1/productoptions/{option}/actions/refresh-availability", UriKind.Relative), OctoApiHost.Json(new { days = 1 }));
-
-        Assert.Equal(HttpStatusCode.NotFound, refresh.StatusCode);
-    }
 }

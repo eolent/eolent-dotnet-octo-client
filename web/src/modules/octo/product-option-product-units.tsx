@@ -49,10 +49,9 @@ function ProductOptionProductUnitsList(props: { readonly productOptionId: string
           <Table aria-label={t("octo.productUnit.title")}>
             <TableHeader>
               <TableRow>
+                <TableHead>{t("octo.productUnit.field.name")}</TableHead>
                 <TableHead>{t("octo.productUnit.field.supplierId")}</TableHead>
-                <TableHead>{t("octo.productUnit.field.internalName")}</TableHead>
                 <TableHead>{t("octo.productUnit.field.type")}</TableHead>
-                <TableHead>{t("octo.productUnit.field.reference")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -60,12 +59,11 @@ function ProductOptionProductUnitsList(props: { readonly productOptionId: string
                 <TableRow key={productUnit.id}>
                   <TableCell>
                     <RecordLink base="/product-units" id={productUnit.id} variant="ghost" size="sm">
-                      {textOf(productUnit.supplierId)}
+                      {textOf(productUnit.name)}
                     </RecordLink>
                   </TableCell>
-                  <TableCell>{textOf(productUnit.internalName)}</TableCell>
+                  <TableCell>{textOf(productUnit.supplierId)}</TableCell>
                   <TableCell>{textOf(productUnit.type)}</TableCell>
-                  <TableCell>{textOf(productUnit.reference)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

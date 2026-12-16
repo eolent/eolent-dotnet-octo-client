@@ -13,7 +13,6 @@ const productOption = {
   name: "Sample name",
   supplierId: "Sample supplierId",
   productId: "11111111-1111-4111-8111-111111111111",
-  internalName: "Sample internalName",
   isDefault: false,
   version: "v1",
   createdAt: "2026-11-26T10:00:00Z",
@@ -41,7 +40,7 @@ describe("the ProductOption screens", () => {
   it("lists the product options", async () => {
     const { client } = fakeClient({ "GET /api/v1/productoptions": list([productOption]) });
     page(client, readAndCreate);
-    expect(await screen.findByRole("link", { name: "Sample supplierId" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Sample name" })).toBeTruthy();
   });
   it("shows the product of a row by its name, as a link to its page", async () => {
     const { client } = fakeClient({ "GET /api/v1/productoptions": list([productOption]) });
@@ -59,9 +58,8 @@ describe("the ProductOption screens", () => {
       "GET /api/v1/productoptions/{productoptionId}": () => productOption,
     });
     page(client, readAndCreate);
-    fireEvent.click(await screen.findByRole("link", { name: "Sample supplierId" }));
-    // The option is named by its product and its own name.
-    const record = await screen.findByRole("region", { name: "Sample name · Sample name" });
+    fireEvent.click(await screen.findByRole("link", { name: "Sample name" }));
+    const record = await screen.findByRole("region", { name: "Sample name" });
     const link = [...record.querySelectorAll("a")].find((a) => a.getAttribute("href") === "/products/11111111-1111-4111-8111-111111111111");
     expect(link?.textContent).toBe("Sample name");
   });

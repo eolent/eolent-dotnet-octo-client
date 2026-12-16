@@ -145,4 +145,5 @@ public sealed class BookingStoreTests
         Assert.Equal(2, await store.CountAsync(filter, CancellationToken.None));
         Assert.Equal(3, await store.CountAsync(new BookingFilter(), CancellationToken.None));
     }
+
 }

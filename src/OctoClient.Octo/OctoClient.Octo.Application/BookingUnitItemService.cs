@@ -19,45 +19,62 @@ public sealed class BookingUnitItemService : IBookingUnitItemLookup
     private readonly IUnitOfWork _unit;
     private readonly IIdGenerator _ids;
     private readonly TimeProvider _time;
+    private readonly IBookingLookup _bookingLookup;
+    private readonly IProductUnitLookup _productUnitLookup;
     private readonly IBookingStore _bookings;
     private readonly IProductUnitStore _units;
+    private readonly IAvailabilitySlotStore _slots;
 
     /// <summary>Creates the service.</summary>
-    public BookingUnitItemService(IBookingUnitItemStore store, IUnitOfWork unit, IIdGenerator ids, TimeProvider time, IBookingStore bookings, IProductUnitStore units)
+    public BookingUnitItemService(IBookingUnitItemStore store, IUnitOfWork unit, IIdGenerator ids, TimeProvider time, IBookingLookup bookingLookup, IProductUnitLookup productUnitLookup, IBookingStore bookings, IProductUnitStore units, IAvailabilitySlotStore slots)
     {
+        ArgumentNullException.ThrowIfNull(bookings);
+        ArgumentNullException.ThrowIfNull(units);
+        ArgumentNullException.ThrowIfNull(slots);
+        _bookings = bookings;
+        _units = units;
+        _slots = slots;
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(unit);
         ArgumentNullException.ThrowIfNull(ids);
         ArgumentNullException.ThrowIfNull(time);
-        ArgumentNullException.ThrowIfNull(bookings);
-        ArgumentNullException.ThrowIfNull(units);
         _store = store;
         _unit = unit;
         _ids = ids;
         _time = time;
-        _bookings = bookings;
-        _units = units;
+        ArgumentNullException.ThrowIfNull(bookingLookup);
+        _bookingLookup = bookingLookup;
+        ArgumentNullException.ThrowIfNull(productUnitLookup);
+        _productUnitLookup = productUnitLookup;
     }
 
-    /// <summary>
-    /// Adds a unit to a draft booking. The unit must be one of the booking's option (400 at <c>/productUnitId</c> otherwise); a booking that is no longer a draft is a 409: what the supplier holds
-    /// is changed only by the booking's actions.
-    /// </summary>
+    /// <summary>Creates a BookingUnitItem.</summary>
     public async Task<BookingUnitItem> CreateAsync(CreateBookingUnitItem request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         new CreateBookingUnitItemValidator().Validate(request).ThrowIfInvalid();
-        var booking = await _bookings.GetAsync(request.BookingId!.Value, cancellationToken).ConfigureAwait(false)
-            ?? throw new EolentValidationException([ValidationItem.Invalid("/bookingId")]);
-        var productUnit = await _units.GetAsync(request.ProductUnitId!.Value, cancellationToken).ConfigureAwait(false);
-        if (productUnit is null || productUnit.ProductOptionId != booking.ProductOptionId)
+        if (request.BookingId is { } bookingId && await _bookingLookup.GetAsync(bookingId, cancellationToken).ConfigureAwait(false) is null)
+        {
+            throw new EolentValidationException([ValidationItem.Invalid("/bookingId")]);
+        }
+
+        if (request.ProductUnitId is { } productUnitId && await _productUnitLookup.GetAsync(productUnitId, cancellationToken).ConfigureAwait(false) is null)
         {
             throw new EolentValidationException([ValidationItem.Invalid("/productUnitId")]);
         }
 
-        RequireDraft(booking);
+        // Unit items are added only while the booking is a draft, and only units of the option of the booking's slot (rules of the module, by hand).
+        var booking = await _bookings.GetAsync(request.BookingId!.Value, cancellationToken).ConfigureAwait(false);
+        await RequireDraftAsync(request.BookingId!.Value, cancellationToken).ConfigureAwait(false);
+        var unit = await _units.GetAsync(request.ProductUnitId!.Value, cancellationToken).ConfigureAwait(false);
+        var slot = booking is null ? null : await _slots.GetAsync(booking.AvailabilitySlotId, cancellationToken).ConfigureAwait(false);
+        if (unit is null || (slot is not null && slot.ProductOptionId != unit.ProductOptionId))
+        {
+            throw new EolentValidationException([ValidationItem.Invalid("/productUnitId")]);
+        }
+
         var now = _time.GetUtcNow();
-        var entity = new BookingUnitItem { Id = _ids.NewId(), SupplierUnitId = productUnit.SupplierId, BookingId = booking.Id, ProductUnitId = productUnit.Id, CreatedAt = now, UpdatedAt = now };
+        var entity = new BookingUnitItem { Id = _ids.NewId(), UnitType = unit.Type ?? request.UnitType, BookingId = request.BookingId!.Value, ProductUnitId = request.ProductUnitId!.Value, CreatedAt = now, UpdatedAt = now };
         _store.Add(entity);
         await _unit.CommitAsync(cancellationToken).ConfigureAwait(false);
         return entity;
@@ -67,32 +84,86 @@ public sealed class BookingUnitItemService : IBookingUnitItemLookup
     public async Task<BookingUnitItem> GetRequiredAsync(Guid id, CancellationToken cancellationToken)
         => await _store.GetAsync(id, cancellationToken).ConfigureAwait(false) ?? throw EolentException.NotFound();
 
-    /// <summary>Removes a unit from a draft booking (409 once the booking is no longer a draft). The caller has already checked the precondition of the version.</summary>
+    /// <summary>Applies a change to a loaded BookingUnitItem and saves it. The caller has already checked the precondition of the version.</summary>
+    public async Task UpdateAsync(BookingUnitItem entity, UpdateBookingUnitItem change, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        ArgumentNullException.ThrowIfNull(change);
+        new UpdateBookingUnitItemValidator().Validate(change).ThrowIfInvalid();
+        if (change.BookingId is { } bookingId && await _bookingLookup.GetAsync(bookingId, cancellationToken).ConfigureAwait(false) is null)
+        {
+            throw new EolentValidationException([ValidationItem.Invalid("/bookingId")]);
+        }
+
+        if (change.ProductUnitId is { } productUnitId && await _productUnitLookup.GetAsync(productUnitId, cancellationToken).ConfigureAwait(false) is null)
+        {
+            throw new EolentValidationException([ValidationItem.Invalid("/productUnitId")]);
+        }
+
+        if (change.Cleared.Contains("bookingId"))
+        {
+            throw new EolentValidationException([ValidationItem.Required("/bookingId")]);
+        }
+
+        if (change.Cleared.Contains("productUnitId"))
+        {
+            throw new EolentValidationException([ValidationItem.Required("/productUnitId")]);
+        }
+        var changed = false;
+        if (change.UnitType is not null)
+        {
+            entity.UnitType = change.UnitType;
+            changed = true;
+        }
+
+        if (change.Cleared.Contains("unitType"))
+        {
+            entity.UnitType = null;
+            changed = true;
+        }
+
+        if (change.BookingId is not null)
+        {
+            entity.BookingId = change.BookingId.Value;
+            changed = true;
+        }
+
+        if (change.ProductUnitId is not null)
+        {
+            entity.ProductUnitId = change.ProductUnitId.Value;
+            changed = true;
+        }
+
+        if (changed)
+        {
+            entity.UpdatedAt = _time.GetUtcNow();
+        }
+
+        await _unit.CommitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Deletes a loaded BookingUnitItem. The caller has already checked the precondition of the version.</summary>
     public async Task DeleteAsync(BookingUnitItem entity, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(entity);
-        var booking = await _bookings.GetAsync(entity.BookingId, cancellationToken).ConfigureAwait(false);
-        if (booking is not null)
-        {
-            RequireDraft(booking);
-        }
-
+        await RequireDraftAsync(entity.BookingId, cancellationToken).ConfigureAwait(false);
         _store.Remove(entity);
         await _unit.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private static void RequireDraft(Booking booking)
+    private async Task RequireDraftAsync(Guid bookingId, CancellationToken cancellationToken)
     {
-        if (booking.Status != BookingStatus.Draft)
+        var booking = await _bookings.GetAsync(bookingId, cancellationToken).ConfigureAwait(false);
+        if (booking is not null && booking.Status != BookingStatus.Draft)
         {
-            throw OctoErrors.NotAllowed(booking.Status ?? string.Empty, "changeUnitItems");
+            throw EolentException.Of(OctoErrors.NotDraft, 409, ("status", booking.Status ?? string.Empty));
         }
     }
 
     /// <summary>How many rows of the current tenant pass the filter.</summary>
     public Task<int> CountAsync(BookingUnitItemFilter filter, CancellationToken cancellationToken) => _store.CountAsync(filter, cancellationToken);
 
-    /// <summary>The rows whose SupplierUnitId contains the text (the case does not matter), at most <paramref name="limit"/> (1 to <see cref="IBookingUnitItemLookup.MaxItems"/>): the search of the list (<c>q</c>).</summary>
+    /// <summary>The rows whose UnitType contains the text (the case does not matter), at most <paramref name="limit"/> (1 to <see cref="IBookingUnitItemLookup.MaxItems"/>): the search of the list (<c>q</c>).</summary>
     public async Task<IReadOnlyList<BookingUnitItem>> FindAsync(string text, int limit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -131,5 +202,5 @@ public sealed class BookingUnitItemService : IBookingUnitItemLookup
         return [.. found.Select(Info)];
     }
 
-    private static BookingUnitItemInfo Info(BookingUnitItem entity) => new(entity.Id, entity.SupplierUnitId ?? string.Empty);
+    private static BookingUnitItemInfo Info(BookingUnitItem entity) => new(entity.Id, entity.UnitType ?? string.Empty);
 }

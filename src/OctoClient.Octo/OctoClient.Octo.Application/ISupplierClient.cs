@@ -6,37 +6,115 @@ using System.Threading.Tasks;
 namespace OctoClient.Octo.Application;
 
 /// <summary>
-/// The OCTO supplier as the module uses it (docs/integrations.md). The implementation is in the Infrastructure layer; it returns the module's own types, never the wire format, and reports every failure
-/// as a <see cref="SupplierCallException" />. The base address, the key, the capabilities and the test mode come from the module's settings, read for each request.
+/// The OCTO supplier as the module uses it (docs/integrations.md). The implementation is in the Infrastructure layer and returns the module's own types; every failure is a
+/// <see cref="SupplierCallException"/> with its <see cref="SupplierFailure"/>. Supplier identifiers are kept as the supplier sends them, as text, and never parsed.
 /// </summary>
 public interface ISupplierClient
 {
-    /// <summary>Every product of the supplier: all the pages of <c>GET /products</c>, following <c>Octo-Next-Page</c> until it is absent.</summary>
-    Task<IReadOnlyList<SupplierProduct>> GetProductsAsync(CancellationToken cancellationToken);
+    /// <summary>One page of <c>GET /products</c>: the first page when <paramref name="cursor"/> is null, else the page of that cursor (the previous page's <c>Octo-Next-Page</c>).</summary>
+    Task<SupplierPage<SupplierProduct>> GetProductsAsync(string? cursor, CancellationToken cancellationToken);
 
-    /// <summary>
-    /// The availability of one option on the local dates <paramref name="firstDate" /> to <paramref name="lastDate" /> (both included, in the product's time zone): OCTO <c>POST /availability</c> with
-    /// <c>localDateStart</c> and <c>localDateEnd</c>. A query that changes nothing, so it is repeated after a transient failure like a GET.
-    /// </summary>
-    /// <param name="productId">The supplier's product id.</param>
-    /// <param name="optionId">The supplier's option id.</param>
-    /// <param name="firstDate">The first local date.</param>
-    /// <param name="lastDate">The last local date.</param>
-    /// <param name="cancellationToken">The caller's cancellation.</param>
-    Task<IReadOnlyList<SupplierAvailability>> GetAvailabilityAsync(string productId, string optionId, DateOnly firstDate, DateOnly lastDate, CancellationToken cancellationToken);
+    /// <summary><c>POST /availability</c> for one option and the local dates from <paramref name="first"/> to <paramref name="last"/>, both included.</summary>
+    Task<IReadOnlyList<SupplierAvailability>> GetAvailabilityAsync(string productId, string optionId, DateOnly first, DateOnly last, CancellationToken cancellationToken);
 
-    /// <summary>OCTO <c>POST /bookings</c>: the supplier holds the units. <b>Never repeated automatically</b>: a lost answer is a <see cref="SupplierFailure.NoAnswer" /> for the caller to resolve by a read-back.</summary>
-    Task<SupplierBooking> ReserveAsync(SupplierReservation reservation, CancellationToken cancellationToken);
+    /// <summary><c>POST /bookings</c>: reserves (an <c>ON_HOLD</c> booking). Never retried automatically.</summary>
+    Task<SupplierBooking> CreateBookingAsync(SupplierBookingRequest request, CancellationToken cancellationToken);
 
-    /// <summary>OCTO <c>POST /bookings/{uuid}/confirm</c> with the contact. Never repeated automatically.</summary>
-    Task<SupplierBooking> ConfirmAsync(Guid uuid, string fullName, string emailAddress, string? resellerReference, CancellationToken cancellationToken);
+    /// <summary><c>POST /bookings/{uuid}/confirm</c> with the contact.</summary>
+    Task<SupplierBooking> ConfirmBookingAsync(string uuid, string fullName, string emailAddress, string? resellerReference, CancellationToken cancellationToken);
 
-    /// <summary>OCTO <c>POST /bookings/{uuid}/cancel</c>. Never repeated automatically.</summary>
-    Task<SupplierBooking> CancelAsync(Guid uuid, string? reason, CancellationToken cancellationToken);
+    /// <summary><c>POST /bookings/{uuid}/cancel</c> with an optional reason.</summary>
+    Task<SupplierBooking> CancelBookingAsync(string uuid, string? reason, CancellationToken cancellationToken);
 
-    /// <summary>OCTO <c>POST /bookings/{uuid}/extend</c>. Never repeated automatically.</summary>
-    Task<SupplierBooking> ExtendAsync(Guid uuid, CancellationToken cancellationToken);
+    /// <summary><c>POST /bookings/{uuid}/extend</c>.</summary>
+    Task<SupplierBooking> ExtendBookingAsync(string uuid, CancellationToken cancellationToken);
 
-    /// <summary>OCTO <c>GET /bookings/{uuid}</c>: what the supplier holds. A query, repeated after a transient failure like every GET.</summary>
-    Task<SupplierBooking> GetBookingAsync(Guid uuid, CancellationToken cancellationToken);
+    /// <summary><c>GET /bookings/{uuid}</c>.</summary>
+    Task<SupplierBooking> GetBookingAsync(string uuid, CancellationToken cancellationToken);
+}
+
+/// <summary>A page of a list of the supplier.</summary>
+/// <param name="Items">The records of the page.</param>
+/// <param name="NextCursor">The <c>Octo-Next-Page</c> header, or null on the last page.</param>
+public sealed record SupplierPage<T>(IReadOnlyList<T> Items, string? NextCursor);
+
+/// <summary>A product as the supplier lists it (the fields the mirror keeps).</summary>
+public sealed record SupplierProduct(string Id, string Name, string? TimeZone, string? DefaultCurrency, IReadOnlyList<SupplierOption> Options);
+
+/// <summary>An option of a product.</summary>
+public sealed record SupplierOption(string Id, string Name, bool? IsDefault, IReadOnlyList<SupplierUnit> Units);
+
+/// <summary>A unit of an option.</summary>
+public sealed record SupplierUnit(string Id, string Name, string? Type);
+
+/// <summary>One availability of an option.</summary>
+/// <param name="Id">The availability id, as sent.</param>
+/// <param name="LocalDateTimeStart">The start as sent, with its offset.</param>
+/// <param name="LocalDateTimeEnd">The end as sent, or null.</param>
+/// <param name="Status">The status (<c>AVAILABLE</c>, <c>SOLD_OUT</c> ...), or null.</param>
+/// <param name="Vacancies">The vacancies, or null when the supplier sends none.</param>
+/// <param name="Capacity">The capacity, or null.</param>
+/// <param name="Available">Whether it can be booked, or null.</param>
+public sealed record SupplierAvailability(string Id, string LocalDateTimeStart, string? LocalDateTimeEnd, string? Status, int? Vacancies, int? Capacity, bool? Available);
+
+/// <summary>What <c>POST /bookings</c> sends.</summary>
+public sealed record SupplierBookingRequest(string Uuid, string ProductId, string OptionId, string AvailabilityId, IReadOnlyList<string> UnitIds, string? ResellerReference);
+
+/// <summary>A booking as the supplier answers it (the fields the module copies).</summary>
+public sealed record SupplierBooking(string? Uuid, string? Status, string? SupplierReference, DateTimeOffset? UtcExpiresAt);
+
+/// <summary>How a call to the supplier failed, as far as the module can tell what the supplier did.</summary>
+public enum SupplierFailure
+{
+    /// <summary>Nothing was sent: a setting is missing or wrong, or the circuit breaker is open.</summary>
+    NotSent,
+
+    /// <summary>No answer came (a timeout, a lost connection): the supplier may have done the work.</summary>
+    NoAnswer,
+
+    /// <summary>The supplier answered with an error.</summary>
+    Refused,
+}
+
+/// <summary>A call to the supplier failed. The message never holds a credential.</summary>
+public sealed class SupplierCallException : Exception
+{
+    /// <summary>Creates the exception.</summary>
+    public SupplierCallException(SupplierFailure failure, string code, string message, int? status = null, Exception? innerException = null)
+        : base(message, innerException)
+    {
+        Failure = failure;
+        Code = code;
+        Status = status;
+    }
+
+    /// <summary>Creates an exception of the kind <see cref="SupplierFailure.NoAnswer"/>.</summary>
+    public SupplierCallException()
+        : this(SupplierFailure.NoAnswer, "NO_ANSWER", "The supplier did not answer.")
+    {
+    }
+
+    /// <summary>Creates an exception of the kind <see cref="SupplierFailure.NoAnswer"/> with a message.</summary>
+    public SupplierCallException(string message)
+        : this(SupplierFailure.NoAnswer, "NO_ANSWER", message)
+    {
+    }
+
+    /// <summary>Creates an exception of the kind <see cref="SupplierFailure.NoAnswer"/> with a message and its cause.</summary>
+    public SupplierCallException(string message, Exception innerException)
+        : this(SupplierFailure.NoAnswer, "NO_ANSWER", message, null, innerException)
+    {
+    }
+
+    /// <summary>How the call failed.</summary>
+    public SupplierFailure Failure { get; }
+
+    /// <summary>The supplier's error code (<c>error</c> of its answer, such as <c>INVALID_BOOKING_UUID</c>), or the module's own code for a call without an answer.</summary>
+    public string Code { get; }
+
+    /// <summary>The HTTP status of a refusal, or null.</summary>
+    public int? Status { get; }
+
+    /// <summary>Whether the supplier says it has no such booking (a read-back of a booking it never made).</summary>
+    public bool IsUnknownBooking => Failure == SupplierFailure.Refused && (Status == 404 || string.Equals(Code, "INVALID_BOOKING_UUID", StringComparison.Ordinal));
 }

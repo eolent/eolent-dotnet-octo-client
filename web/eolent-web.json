@@ -1,6 +1,6 @@
 {
   "name": "OctoClient",
   "auth": "own",
-  "apiUrl": "http://localhost:8000",
+  "apiUrl": "http://localhost:5000",
   "eolentVersion": "0.2.0-alpha.11.src"
 }

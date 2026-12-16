@@ -15,7 +15,7 @@ using OctoClient.Octo.Domain;
 namespace OctoClient.Octo.Api;
 
 /// <summary>A AvailabilitySlot as the API shows it: <c>id</c>, <c>createdAt</c> and <c>updatedAt</c> are on every persisted resource (spec/api-conventions.md section 4); <c>version</c> is the concurrency token.</summary>
-public sealed record AvailabilitySlotResponse(Guid Id, string SupplierId, Guid ProductOptionId, DateOnly LocalDate, string LocalDateTimeStart, string? LocalDateTimeEnd, bool? AllDay, bool? Available, string Status, int? Vacancies, int? Capacity, string Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+public sealed record AvailabilitySlotResponse(Guid Id, string LocalDateTimeStart, string SupplierId, Guid ProductOptionId, string? LocalDateTimeEnd, DateOnly LocalDate, string? Status, int? Vacancies, int? Capacity, bool? Available, string Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
 
 /// <summary>The envelope of a list (spec/api-conventions.md section 5).</summary>
 public sealed record AvailabilitySlotListResponse(IReadOnlyList<AvailabilitySlotResponse> Items, string? NextCursor, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TotalCount = null);
@@ -52,7 +52,7 @@ public static class AvailabilitySlotEndpoints
         return endpoints;
     }
 
-    private static AvailabilitySlotResponse Show(AvailabilitySlot entity) => new(entity.Id, entity.SupplierId, entity.ProductOptionId, entity.LocalDate, entity.LocalDateTimeStart, entity.LocalDateTimeEnd, entity.AllDay, entity.Available, entity.Status, entity.Vacancies, entity.Capacity, entity.Version, entity.CreatedAt, entity.UpdatedAt);
+    private static AvailabilitySlotResponse Show(AvailabilitySlot entity) => new(entity.Id, entity.LocalDateTimeStart, entity.SupplierId, entity.ProductOptionId, entity.LocalDateTimeEnd, entity.LocalDate, entity.Status, entity.Vacancies, entity.Capacity, entity.Available, entity.Version, entity.CreatedAt, entity.UpdatedAt);
 
     private static async Task<IResult> GetAsync(string availabilityslotId, HttpContext context, AvailabilitySlotService service)
     {
@@ -86,7 +86,7 @@ public static class AvailabilitySlotEndpoints
                 throw new EolentValidationException([ValidationItem.InvalidParameter("cursor")]);
             }
 
-            // A search has no total and its own order (by SupplierId): asking for either is refused, not ignored.
+            // A search has no total and its own order (by LocalDateTimeStart): asking for either is refused, not ignored.
             if (request.IncludeTotal)
             {
                 throw new EolentValidationException([ValidationItem.InvalidParameter("includeTotal")]);

@@ -29,7 +29,7 @@ public sealed class AvailabilitySlotStoreTests
         using var scope = AmbientTenantContext.Use(tenant);
         await using var context = Create(database);
         var store = new EfAvailabilitySlotStore(context);
-        store.Add(new AvailabilitySlot { Id = Guid.CreateVersion7(), SupplierId = text, CreatedAt = at, UpdatedAt = at });
+        store.Add(new AvailabilitySlot { Id = Guid.CreateVersion7(), LocalDateTimeStart = text, CreatedAt = at, UpdatedAt = at });
         await context.SaveChangesAsync();
     }
 
@@ -44,7 +44,7 @@ public sealed class AvailabilitySlotStoreTests
         using var scope = AmbientTenantContext.Use(TenantA);
         await using var context = Create(database);
         var found = Assert.Single(await new EfAvailabilitySlotStore(context).SearchAsync(string.Empty, 10, CancellationToken.None));
-        Assert.Equal("Alpha", found.SupplierId);
+        Assert.Equal("Alpha", found.LocalDateTimeStart);
         Assert.Equal(TenantA, found.TenantId);
         Assert.False(string.IsNullOrEmpty(found.Version));
         Assert.Null(await new EfAvailabilitySlotStore(context).GetAsync(Guid.NewGuid(), CancellationToken.None));
@@ -64,13 +64,13 @@ public sealed class AvailabilitySlotStoreTests
         await using var context = Create(database);
         var store = new EfAvailabilitySlotStore(context);
         var first = await store.ListAsync(2, null, new AvailabilitySlotFilter(), CancellationToken.None);
-        Assert.Equal(["Item 4", "Item 3"], first.Items.Select(static e => e.SupplierId));
+        Assert.Equal(["Item 4", "Item 3"], first.Items.Select(static e => e.LocalDateTimeStart));
         Assert.True(first.HasMore);
         var last = first.Items[^1];
         var second = await store.ListAsync(2, new AvailabilitySlotPosition(last.CreatedAt, last.Id), new AvailabilitySlotFilter(), CancellationToken.None);
-        Assert.Equal(["Item 2", "Item 1"], second.Items.Select(static e => e.SupplierId));
+        Assert.Equal(["Item 2", "Item 1"], second.Items.Select(static e => e.LocalDateTimeStart));
         var third = await store.ListAsync(2, new AvailabilitySlotPosition(second.Items[^1].CreatedAt, second.Items[^1].Id), new AvailabilitySlotFilter(), CancellationToken.None);
-        Assert.Equal(["Item 0"], third.Items.Select(static e => e.SupplierId));
+        Assert.Equal(["Item 0"], third.Items.Select(static e => e.LocalDateTimeStart));
         Assert.False(third.HasMore);
     }
 
@@ -88,8 +88,8 @@ public sealed class AvailabilitySlotStoreTests
         await using var context = Create(database);
         var store = new EfAvailabilitySlotStore(context);
         // The names are chosen so that the order is the same whether the comparison is ordinal or by a culture: "Ticket 1" comes before "ticket 2" in both.
-        Assert.Equal(["Ticket 1", "ticket 2"], (await store.SearchAsync("TICK", 10, CancellationToken.None)).Select(static e => e.SupplierId));
-        Assert.Equal(["Ticket 1"], (await store.SearchAsync("tick", 1, CancellationToken.None)).Select(static e => e.SupplierId));
+        Assert.Equal(["Ticket 1", "ticket 2"], (await store.SearchAsync("TICK", 10, CancellationToken.None)).Select(static e => e.LocalDateTimeStart));
+        Assert.Equal(["Ticket 1"], (await store.SearchAsync("tick", 1, CancellationToken.None)).Select(static e => e.LocalDateTimeStart));
         Assert.Empty(await store.SearchAsync("nothing like it", 10, CancellationToken.None));
     }
 
@@ -115,8 +115,8 @@ public sealed class AvailabilitySlotStoreTests
         await using var context = Create(database);
         var store = new EfAvailabilitySlotStore(context);
         var rows = (await store.ListAsync(10, null, new AvailabilitySlotFilter(), CancellationToken.None)).Items;
-        var filter = new AvailabilitySlotFilter(Id: [.. rows.Where(static e => e.SupplierId != "Two").Select(static e => e.Id), other]);
-        Assert.Equal(["One", "Three"], (await store.ListAsync(10, null, filter, CancellationToken.None)).Items.Select(static e => e.SupplierId).Order(StringComparer.Ordinal));
+        var filter = new AvailabilitySlotFilter(Id: [.. rows.Where(static e => e.LocalDateTimeStart != "Two").Select(static e => e.Id), other]);
+        Assert.Equal(["One", "Three"], (await store.ListAsync(10, null, filter, CancellationToken.None)).Items.Select(static e => e.LocalDateTimeStart).Order(StringComparer.Ordinal));
         Assert.Equal(2, await store.CountAsync(filter, CancellationToken.None));
     }
 
@@ -131,7 +131,7 @@ public sealed class AvailabilitySlotStoreTests
             await using var setup = Create(database);
             foreach (var (name, id) in new[] { ("One", first), ("Two", second), ("Three", second) })
             {
-                setup.Set<AvailabilitySlot>().Add(new AvailabilitySlot { Id = Guid.CreateVersion7(), SupplierId = name, ProductOptionId = id, CreatedAt = now, UpdatedAt = now });
+                setup.Set<AvailabilitySlot>().Add(new AvailabilitySlot { Id = Guid.CreateVersion7(), LocalDateTimeStart = name, ProductOptionId = id, CreatedAt = now, UpdatedAt = now });
             }
 
             await setup.SaveChangesAsync();
@@ -141,8 +141,43 @@ public sealed class AvailabilitySlotStoreTests
         await using var context = Create(database);
         var store = new EfAvailabilitySlotStore(context);
         var filter = new AvailabilitySlotFilter(ProductOptionId: [second]);
-        Assert.Equal(["Three", "Two"], (await store.ListAsync(10, null, filter, CancellationToken.None)).Items.Select(static e => e.SupplierId).Order(StringComparer.Ordinal));
+        Assert.Equal(["Three", "Two"], (await store.ListAsync(10, null, filter, CancellationToken.None)).Items.Select(static e => e.LocalDateTimeStart).Order(StringComparer.Ordinal));
         Assert.Equal(2, await store.CountAsync(filter, CancellationToken.None));
         Assert.Equal(3, await store.CountAsync(new AvailabilitySlotFilter(), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_row_is_found_by_its_key_in_its_tenant_only_and_removed_with_the_save()
+    {
+        var database = Guid.NewGuid().ToString();
+        var now = DateTimeOffset.UtcNow;
+        var parent = Guid.Parse("11111111-1111-4111-8111-111111111111");
+        foreach (var tenant in new[] { TenantA, TenantB })
+        {
+            using var scope = AmbientTenantContext.Use(tenant);
+            await using var setup = Create(database);
+            setup.Set<AvailabilitySlot>().Add(new AvailabilitySlot { Id = Guid.CreateVersion7(), LocalDateTimeStart = "Alpha", SupplierId = "Sample", ProductOptionId = parent, CreatedAt = now, UpdatedAt = now });
+            await setup.SaveChangesAsync();
+        }
+
+        using (AmbientTenantContext.Use(TenantA))
+        {
+            await using var context = Create(database);
+            var store = new EfAvailabilitySlotStore(context);
+            var found = await store.FindByKeyAsync(parent, "Sample", CancellationToken.None);
+            Assert.NotNull(found);
+            Assert.Equal(TenantA, found.TenantId);
+            Assert.Null(await store.FindByKeyAsync(parent, "Other", CancellationToken.None));
+            Assert.Null(await store.FindByKeyAsync(Guid.Parse("22222222-2222-4222-8222-222222222222"), "Sample", CancellationToken.None));
+            await store.RemoveAsync(found, CancellationToken.None);
+            await context.SaveChangesAsync();
+            Assert.Null(await store.FindByKeyAsync(parent, "Sample", CancellationToken.None));
+        }
+
+        using (AmbientTenantContext.Use(TenantB))
+        {
+            await using var context = Create(database);
+            Assert.NotNull(await new EfAvailabilitySlotStore(context).FindByKeyAsync(parent, "Sample", CancellationToken.None));
+        }
     }
 }

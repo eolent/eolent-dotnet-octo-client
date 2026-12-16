@@ -10,11 +10,10 @@ stubDialogs();
 
 const productUnit = {
   id: "r1",
-  internalName: "Sample internalName",
+  name: "Sample name",
   supplierId: "Sample supplierId",
   productOptionId: "11111111-1111-4111-8111-111111111111",
   type: "Sample type",
-  reference: "Sample reference",
   version: "v1",
   createdAt: "2026-11-26T10:00:00Z",
   updatedAt: "2026-11-26T10:00:00Z",
@@ -24,8 +23,8 @@ const list = (items: readonly unknown[]) => () => ({ items, nextCursor: null });
 
 /** The answers of the pickers of this page: what they search and read by id. */
 const pickerAnswers = {
-  "GET /api/v1/productoptions": list([{ id: "11111111-1111-4111-8111-111111111111", supplierId: "Sample supplierId" }]),
-  "GET /api/v1/productoptions/{productoptionId}": () => ({ id: "11111111-1111-4111-8111-111111111111", supplierId: "Sample supplierId" }),
+  "GET /api/v1/productoptions": list([{ id: "11111111-1111-4111-8111-111111111111", name: "Sample name" }]),
+  "GET /api/v1/productoptions/{productoptionId}": () => ({ id: "11111111-1111-4111-8111-111111111111", name: "Sample name" }),
 };
 const fakeClient = (answers: Parameters<typeof fakeClientOf>[0]) => fakeClientOf({ ...pickerAnswers, ...answers });
 
@@ -41,7 +40,7 @@ describe("the ProductUnit screens", () => {
   it("lists the product units", async () => {
     const { client } = fakeClient({ "GET /api/v1/productunits": list([productUnit]) });
     page(client, readAndCreate);
-    expect(await screen.findByRole("link", { name: "Sample supplierId" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Sample name" })).toBeTruthy();
   });
   it("shows the product option of a row by its name, as a link to its page", async () => {
     const { client } = fakeClient({ "GET /api/v1/productunits": list([productUnit]) });
@@ -49,7 +48,7 @@ describe("the ProductUnit screens", () => {
     await waitFor(() => {
       const links = screen.getAllByRole("link").filter((l) => l.getAttribute("href") === "/product-options/11111111-1111-4111-8111-111111111111");
       expect(links.length).toBeGreaterThan(0);
-      expect(links.every((l) => l.textContent === "Sample supplierId")).toBe(true);
+      expect(links.every((l) => l.textContent === "Sample name")).toBe(true);
     });
   });
 
@@ -59,10 +58,10 @@ describe("the ProductUnit screens", () => {
       "GET /api/v1/productunits/{productunitId}": () => productUnit,
     });
     page(client, readAndCreate);
-    fireEvent.click(await screen.findByRole("link", { name: "Sample supplierId" }));
-    const record = await screen.findByRole("region", { name: "Sample supplierId" });
+    fireEvent.click(await screen.findByRole("link", { name: "Sample name" }));
+    const record = await screen.findByRole("region", { name: "Sample name" });
     const link = [...record.querySelectorAll("a")].find((a) => a.getAttribute("href") === "/product-options/11111111-1111-4111-8111-111111111111");
-    expect(link?.textContent).toBe("Sample supplierId");
+    expect(link?.textContent).toBe("Sample name");
   });
 
   it("reads no product option for a person who may not read them, and shows the id", async () => {

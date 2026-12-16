@@ -10,11 +10,10 @@ stubDialogs();
 
 const productUnit = {
   id: "c1",
-  internalName: "Sample internalName",
+  name: "Sample name",
   supplierId: "Sample supplierId",
   productOptionId: "22222222-2222-4222-8222-222222222222",
   type: "Sample type",
-  reference: "Sample reference",
   version: "v1",
   createdAt: "2026-11-26T10:00:00Z",
   updatedAt: "2026-11-26T10:00:00Z",
@@ -36,7 +35,7 @@ describe("the product units of a product option", () => {
   it("lists the product units whose product option id is the open one", async () => {
     const { client, calls } = fakeClient(answers);
     section(client, ["Octo.ProductUnits.Read"]);
-    expect(await screen.findByText("Sample supplierId")).toBeTruthy();
+    expect(await screen.findByText("Sample name")).toBeTruthy();
     const read = calls.find((c) => c.method === "GET" && c.path === "/api/v1/productunits")?.options as { filter: Record<string, string> };
     expect(read.filter).toEqual({ productOptionId: "22222222-2222-4222-8222-222222222222" });
   });

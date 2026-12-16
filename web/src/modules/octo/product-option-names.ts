@@ -15,11 +15,11 @@ export function useProductOptionNamesReader(): NamesReader | undefined {
     if (!allowed) return undefined;
     const one = async (id: string, signal: AbortSignal) => {
       const record = await client.get("/api/v1/productoptions/{productoptionId}", { path: { productoptionId: id }, signal });
-      return textOf(record.supplierId);
+      return textOf(record.name);
     };
     const many = async (ids: readonly string[], signal: AbortSignal) => {
       const page = await client.get("/api/v1/productoptions", { query: { limit: ids.length }, ...byIds(ids), signal });
-      return new Map(page.items.map((record) => [record.id, textOf(record.supplierId)] as const));
+      return new Map(page.items.map((record) => [record.id, textOf(record.name)] as const));
     };
     return { one, many: takesIds(lists["/api/v1/productoptions"]) ? many : undefined };
   }, [client, allowed]);

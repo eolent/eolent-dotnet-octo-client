@@ -47,7 +47,7 @@ public sealed class AvailabilitySlotService : IAvailabilitySlotLookup
         }
 
         var now = _time.GetUtcNow();
-        var entity = new AvailabilitySlot { Id = _ids.NewId(), SupplierId = request.SupplierId, ProductOptionId = request.ProductOptionId!.Value, LocalDate = request.LocalDate!.Value, LocalDateTimeStart = request.LocalDateTimeStart, LocalDateTimeEnd = request.LocalDateTimeEnd, AllDay = request.AllDay, Available = request.Available, Status = request.Status, Vacancies = request.Vacancies, Capacity = request.Capacity, CreatedAt = now, UpdatedAt = now };
+        var entity = new AvailabilitySlot { Id = _ids.NewId(), LocalDateTimeStart = request.LocalDateTimeStart, SupplierId = request.SupplierId, ProductOptionId = request.ProductOptionId!.Value, LocalDateTimeEnd = request.LocalDateTimeEnd, LocalDate = request.LocalDate!.Value, Status = request.Status, Vacancies = request.Vacancies, Capacity = request.Capacity, Available = request.Available, CreatedAt = now, UpdatedAt = now };
         _store.Add(entity);
         await _unit.CommitAsync(cancellationToken).ConfigureAwait(false);
         return entity;
@@ -68,6 +68,11 @@ public sealed class AvailabilitySlotService : IAvailabilitySlotLookup
             throw new EolentValidationException([ValidationItem.Invalid("/productOptionId")]);
         }
 
+        if (change.Cleared.Contains("localDateTimeStart"))
+        {
+            throw new EolentValidationException([ValidationItem.Required("/localDateTimeStart")]);
+        }
+
         if (change.Cleared.Contains("supplierId"))
         {
             throw new EolentValidationException([ValidationItem.Required("/supplierId")]);
@@ -82,17 +87,13 @@ public sealed class AvailabilitySlotService : IAvailabilitySlotLookup
         {
             throw new EolentValidationException([ValidationItem.Required("/localDate")]);
         }
-
-        if (change.Cleared.Contains("localDateTimeStart"))
-        {
-            throw new EolentValidationException([ValidationItem.Required("/localDateTimeStart")]);
-        }
-
-        if (change.Cleared.Contains("status"))
-        {
-            throw new EolentValidationException([ValidationItem.Required("/status")]);
-        }
         var changed = false;
+        if (change.LocalDateTimeStart is not null)
+        {
+            entity.LocalDateTimeStart = change.LocalDateTimeStart;
+            changed = true;
+        }
+
         if (change.SupplierId is not null)
         {
             entity.SupplierId = change.SupplierId;
@@ -102,18 +103,6 @@ public sealed class AvailabilitySlotService : IAvailabilitySlotLookup
         if (change.ProductOptionId is not null)
         {
             entity.ProductOptionId = change.ProductOptionId.Value;
-            changed = true;
-        }
-
-        if (change.LocalDate is not null)
-        {
-            entity.LocalDate = change.LocalDate.Value;
-            changed = true;
-        }
-
-        if (change.LocalDateTimeStart is not null)
-        {
-            entity.LocalDateTimeStart = change.LocalDateTimeStart;
             changed = true;
         }
 
@@ -129,33 +118,21 @@ public sealed class AvailabilitySlotService : IAvailabilitySlotLookup
             changed = true;
         }
 
-        if (change.AllDay is not null)
+        if (change.LocalDate is not null)
         {
-            entity.AllDay = change.AllDay;
-            changed = true;
-        }
-
-        if (change.Cleared.Contains("allDay"))
-        {
-            entity.AllDay = null;
-            changed = true;
-        }
-
-        if (change.Available is not null)
-        {
-            entity.Available = change.Available;
-            changed = true;
-        }
-
-        if (change.Cleared.Contains("available"))
-        {
-            entity.Available = null;
+            entity.LocalDate = change.LocalDate.Value;
             changed = true;
         }
 
         if (change.Status is not null)
         {
             entity.Status = change.Status;
+            changed = true;
+        }
+
+        if (change.Cleared.Contains("status"))
+        {
+            entity.Status = null;
             changed = true;
         }
 
@@ -183,6 +160,18 @@ public sealed class AvailabilitySlotService : IAvailabilitySlotLookup
             changed = true;
         }
 
+        if (change.Available is not null)
+        {
+            entity.Available = change.Available;
+            changed = true;
+        }
+
+        if (change.Cleared.Contains("available"))
+        {
+            entity.Available = null;
+            changed = true;
+        }
+
         if (changed)
         {
             entity.UpdatedAt = _time.GetUtcNow();
@@ -194,7 +183,7 @@ public sealed class AvailabilitySlotService : IAvailabilitySlotLookup
     /// <summary>How many rows of the current tenant pass the filter.</summary>
     public Task<int> CountAsync(AvailabilitySlotFilter filter, CancellationToken cancellationToken) => _store.CountAsync(filter, cancellationToken);
 
-    /// <summary>The rows whose SupplierId contains the text (the case does not matter), at most <paramref name="limit"/> (1 to <see cref="IAvailabilitySlotLookup.MaxItems"/>): the search of the list (<c>q</c>).</summary>
+    /// <summary>The rows whose LocalDateTimeStart contains the text (the case does not matter), at most <paramref name="limit"/> (1 to <see cref="IAvailabilitySlotLookup.MaxItems"/>): the search of the list (<c>q</c>).</summary>
     public async Task<IReadOnlyList<AvailabilitySlot>> FindAsync(string text, int limit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -233,5 +222,5 @@ public sealed class AvailabilitySlotService : IAvailabilitySlotLookup
         return [.. found.Select(Info)];
     }
 
-    private static AvailabilitySlotInfo Info(AvailabilitySlot entity) => new(entity.Id, entity.SupplierId);
+    private static AvailabilitySlotInfo Info(AvailabilitySlot entity) => new(entity.Id, entity.LocalDateTimeStart);
 }

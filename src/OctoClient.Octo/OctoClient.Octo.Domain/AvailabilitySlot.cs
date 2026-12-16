@@ -14,35 +14,32 @@ public sealed class AvailabilitySlot : ITenantScoped, IVersioned
     /// <summary>The tenant the row belongs to; the data layer stamps it and never lets it change.</summary>
     public Guid TenantId { get; set; }
 
+    /// <summary>The localDateTimeStart.</summary>
+    public string LocalDateTimeStart { get; set; } = string.Empty;
+
     /// <summary>The supplierId.</summary>
     public string SupplierId { get; set; } = string.Empty;
 
     /// <summary>The productOptionId.</summary>
     public Guid ProductOptionId { get; set; }
 
-    /// <summary>The localDate.</summary>
-    public DateOnly LocalDate { get; set; }
-
-    /// <summary>The localDateTimeStart.</summary>
-    public string LocalDateTimeStart { get; set; } = string.Empty;
-
     /// <summary>The localDateTimeEnd.</summary>
     public string? LocalDateTimeEnd { get; set; }
 
-    /// <summary>The allDay.</summary>
-    public bool? AllDay { get; set; }
-
-    /// <summary>The available.</summary>
-    public bool? Available { get; set; }
+    /// <summary>The localDate.</summary>
+    public DateOnly LocalDate { get; set; }
 
     /// <summary>The status.</summary>
-    public string Status { get; set; } = string.Empty;
+    public string? Status { get; set; }
 
     /// <summary>The vacancies.</summary>
     public int? Vacancies { get; set; }
 
     /// <summary>The capacity.</summary>
     public int? Capacity { get; set; }
+
+    /// <summary>The available.</summary>
+    public bool? Available { get; set; }
 
     /// <summary>When the row was created.</summary>
     public DateTimeOffset CreatedAt { get; set; }

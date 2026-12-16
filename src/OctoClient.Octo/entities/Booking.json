@@ -14,94 +14,10 @@
       "length": 100
     },
     {
-      "name": "uuid",
-      "type": "guid",
-      "required": false
-    },
-    {
-      "name": "status",
-      "type": "string",
-      "required": false,
-      "length": 20,
-      "values": [
-        "Draft",
-        "OnHold",
-        "Confirmed",
-        "Cancelled",
-        "Expired",
-        "Failed",
-        "Unknown"
-      ],
-      "default": "Draft"
-    },
-    {
-      "name": "supplierStatus",
-      "type": "string",
-      "required": false,
-      "length": 30
-    },
-    {
-      "name": "supplierReference",
-      "type": "string",
-      "required": false,
-      "length": 100
-    },
-    {
       "name": "availabilitySlotId",
       "type": "guid",
       "required": true,
       "reference": "AvailabilitySlot"
-    },
-    {
-      "name": "availabilityId",
-      "type": "string",
-      "required": false,
-      "length": 200
-    },
-    {
-      "name": "supplierProductId",
-      "type": "string",
-      "required": false,
-      "length": 200
-    },
-    {
-      "name": "supplierOptionId",
-      "type": "string",
-      "required": false,
-      "length": 200
-    },
-    {
-      "name": "utcExpiresAt",
-      "type": "datetime",
-      "required": false
-    },
-    {
-      "name": "fullName",
-      "type": "string",
-      "required": false,
-      "length": 200
-    },
-    {
-      "name": "emailAddress",
-      "type": "string",
-      "required": false,
-      "length": 200
-    },
-    {
-      "name": "lastError",
-      "type": "string",
-      "required": false,
-      "length": 500
-    },
-    {
-      "name": "readBackAttempts",
-      "type": "int",
-      "required": false
-    },
-    {
-      "name": "nextReadBackAt",
-      "type": "datetime",
-      "required": false
     }
   ],
   "create": true,
@@ -113,7 +29,7 @@
       "entity": "AvailabilitySlot",
       "apiPath": "availabilityslots",
       "idParam": "availabilityslotId",
-      "display": "supplierId",
+      "display": "localDateTimeStart",
       "plural": "AvailabilitySlots"
     }
   }

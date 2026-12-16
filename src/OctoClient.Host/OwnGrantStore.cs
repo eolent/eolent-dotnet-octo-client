@@ -1,34 +1,39 @@
 using System;
-using System.Collections.Generic;
+using System.Collections.Frozen;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Eolent.Kernel.Authorization;
-using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Configuration;
 
 namespace OctoClient.Host;
 
-/// <summary>The accounts of the application (configuration section <c>Accounts</c>).</summary>
-public sealed class OwnGrantOptions
-{
-    /// <summary>
-    /// The ids (the token's <c>sub</c>) of the accounts that are administrators of the built-in tenant: they hold every tenant permission, settings included. An account id is not a secret; the deployment
-    /// lists its operators here (environment <c>Accounts__Administrators__0</c>). <c>appsettings.Development.json</c> names the development operator that <c>dev/token.sh</c> mints a token for.
-    /// </summary>
-    public IList<Guid> Administrators { get; } = [];
-
-    /// <summary>The accounts that may sign in with a password at <c>POST /api/v1/login</c> (<see cref="OwnLogin" />); none by default. <c>dev/up.sh</c> gives the development operator one.</summary>
-    public IList<OwnLoginAccount> Logins { get; } = [];
-}
-
 /// <summary>
-/// Where the grants of the application's own accounts come from. The application has no account tables yet: an account listed in <see cref="OwnGrantOptions.Administrators" /> is a tenant administrator,
-/// every other account has <see cref="Grants.None" />. <c>tenantId</c> is always the built-in tenant's id (Eolent:Tenancy:BuiltInTenantId): a single deployment has no principal of the host.
+/// Where the grants of the application's own accounts come from. The accounts listed in <c>Accounts:Administrators</c> (their ids, the <c>sub</c> of their tokens) hold every permission: in a tenant as its
+/// administrator (the settings, the audit and every module's permissions). Everyone else holds nothing, so an operation that needs a permission answers 403 until you read what an account may do from your own
+/// table (an account, its role, the permissions of the role). <c>tenantId</c> is always the built-in tenant's id (Eolent:Tenancy:BuiltInTenantId): a single deployment has no principal of the host.
+/// appsettings.Development.json lists the account that docs/agents/run-locally.md mints a token for; appsettings.json lists nobody, and a deployment lists its first administrators only until your own grants exist.
 /// </summary>
-public sealed class OwnGrantStore(IOptionsMonitor<OwnGrantOptions> options) : IGrantStore
+public sealed class OwnGrantStore : IGrantStore
 {
-    private static readonly Grants Administrator = new(true, new HashSet<string>(StringComparer.Ordinal));
+    private readonly FrozenSet<Guid> _administrators;
+
+    /// <summary>Reads the administrators from the configuration.</summary>
+    public OwnGrantStore(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var ids = configuration.GetSection("Accounts:Administrators").Get<string[]>() ?? [];
+        _administrators = ids.Select(static id => Guid.TryParse(id, out var parsed) ? parsed : throw new InvalidOperationException($"Accounts:Administrators holds '{id}', which is not an account id (a UUID).")).ToFrozenSet();
+    }
 
     /// <inheritdoc />
     public Task<Grants> GetGrantsAsync(Guid principalId, Guid? tenantId, CancellationToken cancellationToken)
-        => Task.FromResult(tenantId is not null && options.CurrentValue.Administrators.Contains(principalId) ? Administrator : Grants.None);
+    {
+        if (!_administrators.Contains(principalId))
+        {
+            return Task.FromResult(Grants.None);
+        }
+
+        return Task.FromResult(new Grants(true, FrozenSet<string>.Empty));
+    }
 }

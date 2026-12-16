@@ -15,13 +15,7 @@ using OctoClient.Octo.Domain;
 namespace OctoClient.Octo.Api;
 
 /// <summary>A ProductOption as the API shows it: <c>id</c>, <c>createdAt</c> and <c>updatedAt</c> are on every persisted resource (spec/api-conventions.md section 4); <c>version</c> is the concurrency token.</summary>
-public sealed record ProductOptionResponse(Guid Id, string? Name, string SupplierId, Guid ProductId, string? InternalName, bool? IsDefault, string Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
-
-/// <summary>The body of a refresh of an option's availability: the window in days, or null for the setting <c>Octo.Availability.Days</c>.</summary>
-public sealed record RefreshAvailabilityRequest(int? Days);
-
-/// <summary>What a refresh of an option's availability left: the number of slots in the window.</summary>
-public sealed record RefreshAvailabilityResponse(int Slots);
+public sealed record ProductOptionResponse(Guid Id, string Name, string SupplierId, Guid ProductId, bool? IsDefault, string Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
 
 /// <summary>The envelope of a list (spec/api-conventions.md section 5).</summary>
 public sealed record ProductOptionListResponse(IReadOnlyList<ProductOptionResponse> Items, string? NextCursor, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TotalCount = null);
@@ -55,22 +49,10 @@ public static class ProductOptionEndpoints
             .EolentOperation(Module, "octoProductOptionsGet", Tenancy.TenantScoped, "ProductOption", "One ProductOption of the current tenant.")
             .EmitsETag()
             .Produces<ProductOptionResponse>(StatusCodes.Status200OK);
-        endpoints.MapPost("/api/v1/productoptions/{productoptionId}/actions/refresh-availability", (Func<string, RefreshAvailabilityRequest?, HttpContext, AvailabilityRefreshService, Task<IResult>>)RefreshAvailabilityAsync)
-            .RequirePermission("Octo.AvailabilitySlots.Refresh")
-            .EolentOperation(Module, "octoProductOptionsRefreshAvailability", Tenancy.TenantScoped, "AvailabilitySlot", "Reads the option's availability from the supplier for the product's today and the days after it (days, default the setting Octo.Availability.Days) and replaces the option's slots in that window. 409 when the supplier fails; the slots then stay as they were.")
-            .Accepts<RefreshAvailabilityRequest>("application/json")
-            .Produces<RefreshAvailabilityResponse>(StatusCodes.Status200OK);
         return endpoints;
     }
 
-    // The body is optional: no body, or no days, is the window of the setting.
-    private static async Task<IResult> RefreshAvailabilityAsync(string productoptionId, RefreshAvailabilityRequest? body, HttpContext context, AvailabilityRefreshService service)
-    {
-        var slots = await service.RefreshAsync(ParseId(productoptionId), body?.Days, context.RequestAborted).ConfigureAwait(false);
-        return Results.Ok(new RefreshAvailabilityResponse(slots));
-    }
-
-    private static ProductOptionResponse Show(ProductOption entity) => new(entity.Id, entity.Name, entity.SupplierId, entity.ProductId, entity.InternalName, entity.IsDefault, entity.Version, entity.CreatedAt, entity.UpdatedAt);
+    private static ProductOptionResponse Show(ProductOption entity) => new(entity.Id, entity.Name, entity.SupplierId, entity.ProductId, entity.IsDefault, entity.Version, entity.CreatedAt, entity.UpdatedAt);
 
     private static async Task<IResult> GetAsync(string productoptionId, HttpContext context, ProductOptionService service)
     {
@@ -104,7 +86,7 @@ public static class ProductOptionEndpoints
                 throw new EolentValidationException([ValidationItem.InvalidParameter("cursor")]);
             }
 
-            // A search has no total and its own order (by SupplierId): asking for either is refused, not ignored.
+            // A search has no total and its own order (by Name): asking for either is refused, not ignored.
             if (request.IncludeTotal)
             {
                 throw new EolentValidationException([ValidationItem.InvalidParameter("includeTotal")]);

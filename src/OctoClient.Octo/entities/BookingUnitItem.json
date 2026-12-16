@@ -8,10 +8,10 @@
   "operationPrefix": "octoBookingUnitItems",
   "fields": [
     {
-      "name": "supplierUnitId",
+      "name": "unitType",
       "type": "string",
       "required": false,
-      "length": 200
+      "length": 50
     },
     {
       "name": "bookingId",
@@ -42,7 +42,7 @@
       "entity": "ProductUnit",
       "apiPath": "productunits",
       "idParam": "productunitId",
-      "display": "supplierId",
+      "display": "name",
       "plural": "ProductUnits"
     }
   }

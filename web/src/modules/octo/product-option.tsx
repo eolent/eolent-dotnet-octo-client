@@ -22,13 +22,12 @@ function useProductOptionSpecs(): readonly FieldSpec[] {
   const t = useT();
   const readsProducts = usePermission("Octo.Products.Read");
   return [
-    { name: "name", label: t("octo.productOption.field.name"), type: "textarea", maxLength: 400 },
+    { name: "name", label: t("octo.productOption.field.name"), required: true, maxLength: 200 },
     { name: "supplierId", label: t("octo.productOption.field.supplierId"), required: true, maxLength: 200 },
     { name: "productId", label: t("octo.productOption.field.productId"), required: true, format: "guid",
       labelField: "productIdName",
       ...(readsProducts ? ({ display: "record", recordBase: "/products" } as const) : {}),
     },
-    { name: "internalName", label: t("octo.productOption.field.internalName"), type: "textarea", maxLength: 400 },
     { name: "isDefault", label: t("octo.productOption.field.isDefault"), type: "checkbox", display: "boolean" },
   ];
 }
@@ -48,8 +47,8 @@ export function ProductOptionPage(): ReactNode {
     (open: (id: string) => void) =>
       declaredColumns<ProductOptionRow>(declared, [
         {
-          id: "supplierId",
-          header: t("octo.productOption.field.supplierId"),
+          id: "name",
+          header: t("octo.productOption.field.name"),
           hideable: false,
           filter: { kind: "text" },
           cell: (productOption) => (
@@ -62,15 +61,15 @@ export function ProductOptionPage(): ReactNode {
                 open(productOption.id);
               }}
             >
-              {textOf(productOption.supplierId)}
+              {textOf(productOption.name)}
             </RecordLink>
           ),
         },
         {
-          id: "name",
-          header: t("octo.productOption.field.name"),
+          id: "supplierId",
+          header: t("octo.productOption.field.supplierId"),
           filter: { kind: "text" },
-          cell: (productOption) => textOf(productOption.name),
+          cell: (productOption) => textOf(productOption.supplierId),
         },
         {
           id: "productId",
@@ -83,12 +82,6 @@ export function ProductOptionPage(): ReactNode {
                 </RecordLink>
               </Allowed>
             ),
-        },
-        {
-          id: "internalName",
-          header: t("octo.productOption.field.internalName"),
-          filter: { kind: "text" },
-          cell: (productOption) => textOf(productOption.internalName),
         },
         {
           id: "isDefault",
@@ -144,8 +137,7 @@ function ProductOptionDetail(props: { readonly id: string; readonly onChanged: (
         ]);
         return { ...productOption, productIdName };
       }}
-      // The option's page is where its availability is: named by its product and its own name.
-      title={(productOption) => [productOption.productIdName, textOf(productOption.name) === "" ? textOf(productOption.supplierId) : textOf(productOption.name)].filter((part) => part !== undefined && part !== "").join(" · ")}
+      title={(productOption) => textOf(productOption.name)}
       fields={useProductOptionSpecs()}
       related={[
         { id: "product-option-product-units", permission: "Octo.ProductUnits.Read", render: (productOption) => <ProductOptionProductUnits productOptionId={productOption.id} /> },

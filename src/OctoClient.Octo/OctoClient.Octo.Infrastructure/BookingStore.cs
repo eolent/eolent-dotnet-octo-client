@@ -23,28 +23,20 @@ public sealed class BookingModel : IModuleModel
             entity.HasKey(static e => e.Id);
             entity.Property(static e => e.Id).ValueGeneratedNever();
             entity.Property(static e => e.ResellerReference).HasMaxLength(CreateBookingValidator.ResellerReferenceLength);
-            entity.Property(static e => e.Uuid);
-            entity.Property(static e => e.Status).HasMaxLength(CreateBookingValidator.StatusLength).IsRequired();
+            entity.Property(static e => e.AvailabilitySlotId);
+            entity.Property(static e => e.Uuid).HasMaxLength(CreateBookingValidator.UuidLength);
+            entity.Property(static e => e.Status).HasMaxLength(CreateBookingValidator.StatusLength);
             entity.Property(static e => e.SupplierStatus).HasMaxLength(CreateBookingValidator.SupplierStatusLength);
             entity.Property(static e => e.SupplierReference).HasMaxLength(CreateBookingValidator.SupplierReferenceLength);
-            entity.Property(static e => e.AvailabilitySlotId);
-            entity.Property(static e => e.ProductOptionId);
-            entity.Property(static e => e.AvailabilityId).HasMaxLength(CreateBookingValidator.AvailabilityIdLength);
-            entity.Property(static e => e.SupplierProductId).HasMaxLength(CreateBookingValidator.SupplierProductIdLength);
-            entity.Property(static e => e.SupplierOptionId).HasMaxLength(CreateBookingValidator.SupplierOptionIdLength);
             entity.Property(static e => e.UtcExpiresAt);
-            entity.Property(static e => e.FullName).HasMaxLength(CreateBookingValidator.FullNameLength);
-            entity.Property(static e => e.EmailAddress).HasMaxLength(CreateBookingValidator.EmailAddressLength);
             entity.Property(static e => e.LastError).HasMaxLength(CreateBookingValidator.LastErrorLength);
+            entity.Property(static e => e.ContactFullName).HasMaxLength(CreateBookingValidator.ContactFullNameLength);
+            entity.Property(static e => e.ContactEmailAddress).HasMaxLength(CreateBookingValidator.ContactEmailAddressLength);
             entity.Property(static e => e.ReadBackAttempts);
             entity.Property(static e => e.NextReadBackAt);
             entity.HasIndex(static e => new { e.TenantId, e.ResellerReference });
             entity.HasIndex(static e => new { e.TenantId, e.CreatedAt });
             entity.HasIndex(static e => new { e.TenantId, e.AvailabilitySlotId });
-
-            // The uuid sent to the supplier names one booking; the read-back job looks for the Unknown ones that are due.
-            entity.HasIndex(static e => new { e.TenantId, e.Uuid }).IsUnique();
-            entity.HasIndex(static e => new { e.TenantId, e.Status, e.NextReadBackAt });
         });
     }
 }
@@ -60,15 +52,6 @@ public sealed class EfBookingStore : IBookingStore
         ArgumentNullException.ThrowIfNull(context);
         _context = context;
     }
-
-    /// <inheritdoc />
-    public async Task<IReadOnlyList<Guid>> ListDueForReadBackAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken)
-        => await _context.Set<Booking>().AsNoTracking()
-            .Where(e => e.Status == BookingStatus.Unknown && (e.NextReadBackAt == null || e.NextReadBackAt <= now))
-            .OrderBy(static e => e.NextReadBackAt).ThenBy(static e => e.Id)
-            .Select(static e => e.Id)
-            .Take(limit)
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
     public Task<Booking?> GetAsync(Guid id, CancellationToken cancellationToken)

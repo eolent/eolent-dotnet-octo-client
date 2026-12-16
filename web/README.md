@@ -8,7 +8,7 @@ The web project of an Eolent application whose host issues its own tokens (`eole
 npm install
 cp .env.example .env.local        # only to change the login path
 eolent web sync                   # the host's OpenAPI description -> openapi/v1.json -> the typed client (run from the solution folder)
-npm run dev                       # http://localhost:5173, proxying /api to the host at http://localhost:8000 (dev/up.sh)
+npm run dev                       # http://localhost:5173, proxying /api to the host at http://localhost:5000
 ```
 
 The screens of the platform that this host has are in it from the start, each for the people who hold its permission and in English and Czech: the **Audit log** (`@eolent/audit`) and, for a host operator, **Tenants** (`@eolent/tenants`). There are no Users and Roles screens: the accounts and the grants are your application's own (`OwnGrantStore`). They are registered at the end of `src/modules/index.ts` after your own modules; if a screen of yours has one of their paths, theirs is skipped with a warning in the browser's console; delete a registration line to leave one out.

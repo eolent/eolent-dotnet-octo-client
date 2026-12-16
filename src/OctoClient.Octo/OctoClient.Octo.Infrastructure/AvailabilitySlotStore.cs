@@ -22,20 +22,19 @@ public sealed class AvailabilitySlotModel : IModuleModel
             entity.ToTable("octo_availabilityslots");
             entity.HasKey(static e => e.Id);
             entity.Property(static e => e.Id).ValueGeneratedNever();
+            entity.Property(static e => e.LocalDateTimeStart).HasMaxLength(CreateAvailabilitySlotValidator.LocalDateTimeStartLength).IsRequired();
             entity.Property(static e => e.SupplierId).HasMaxLength(CreateAvailabilitySlotValidator.SupplierIdLength).IsRequired();
             entity.Property(static e => e.ProductOptionId);
-            entity.Property(static e => e.LocalDate);
-            entity.Property(static e => e.LocalDateTimeStart).HasMaxLength(CreateAvailabilitySlotValidator.LocalDateTimeStartLength).IsRequired();
             entity.Property(static e => e.LocalDateTimeEnd).HasMaxLength(CreateAvailabilitySlotValidator.LocalDateTimeEndLength);
-            entity.Property(static e => e.AllDay);
-            entity.Property(static e => e.Available);
-            entity.Property(static e => e.Status).HasMaxLength(CreateAvailabilitySlotValidator.StatusLength).IsRequired();
+            entity.Property(static e => e.LocalDate);
+            entity.Property(static e => e.Status).HasMaxLength(CreateAvailabilitySlotValidator.StatusLength);
             entity.Property(static e => e.Vacancies);
             entity.Property(static e => e.Capacity);
-            // The supplier's availability id is unique within the option only; the refresh reads an option's window by local date.
-            entity.HasIndex(static e => new { e.TenantId, e.ProductOptionId, e.SupplierId }).IsUnique();
-            entity.HasIndex(static e => new { e.TenantId, e.ProductOptionId, e.LocalDate });
+            entity.Property(static e => e.Available);
+            entity.HasIndex(static e => new { e.TenantId, e.LocalDateTimeStart });
             entity.HasIndex(static e => new { e.TenantId, e.CreatedAt });
+
+            entity.HasIndex(static e => new { e.TenantId, e.ProductOptionId, e.SupplierId }).IsUnique();
         });
     }
 }
@@ -73,8 +72,8 @@ public sealed class EfAvailabilitySlotStore : IAvailabilitySlotStore
         // The analyzers ask for a culture and for a StringComparison overload of Contains. EF Core translates neither, and the Npgsql provider does not translate ToLowerInvariant either; ToLower() becomes lower() on both sides. Test on PostgreSQL before removing this pragma.
 #pragma warning disable CA1304, CA1311, CA1862
         return await _context.Set<AvailabilitySlot>().AsNoTracking()
-            .Where(e => e.SupplierId.ToLower().Contains(needle))
-            .OrderBy(static e => e.SupplierId).ThenBy(static e => e.Id)
+            .Where(e => e.LocalDateTimeStart.ToLower().Contains(needle))
+            .OrderBy(static e => e.LocalDateTimeStart).ThenBy(static e => e.Id)
             .Take(limit)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 #pragma warning restore CA1304, CA1311, CA1862
@@ -124,5 +123,17 @@ public sealed class EfAvailabilitySlotStore : IAvailabilitySlotStore
     {
         ArgumentNullException.ThrowIfNull(entity);
         _context.Set<AvailabilitySlot>().Add(entity);
+    }
+
+    /// <inheritdoc />
+    public Task<AvailabilitySlot?> FindByKeyAsync(Guid productOptionId, string supplierId, CancellationToken cancellationToken)
+        => _context.Set<AvailabilitySlot>().SingleOrDefaultAsync(e => e.ProductOptionId == productOptionId && e.SupplierId == supplierId, cancellationToken);
+
+    /// <inheritdoc />
+    public Task RemoveAsync(AvailabilitySlot entity, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        _context.Set<AvailabilitySlot>().Remove(entity);
+        return Task.CompletedTask;
     }
 }

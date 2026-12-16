@@ -22,15 +22,14 @@ public sealed class ProductOptionModel : IModuleModel
             entity.ToTable("octo_productoptions");
             entity.HasKey(static e => e.Id);
             entity.Property(static e => e.Id).ValueGeneratedNever();
-            entity.Property(static e => e.Name).HasMaxLength(CreateProductOptionValidator.NameLength);
+            entity.Property(static e => e.Name).HasMaxLength(CreateProductOptionValidator.NameLength).IsRequired();
             entity.Property(static e => e.SupplierId).HasMaxLength(CreateProductOptionValidator.SupplierIdLength).IsRequired();
             entity.Property(static e => e.ProductId);
-            entity.Property(static e => e.InternalName).HasMaxLength(CreateProductOptionValidator.InternalNameLength);
             entity.Property(static e => e.IsDefault);
-            // The supplier's option id is unique within its product only.
-            entity.HasIndex(static e => new { e.TenantId, e.ProductId, e.SupplierId }).IsUnique();
+            entity.HasIndex(static e => new { e.TenantId, e.Name });
             entity.HasIndex(static e => new { e.TenantId, e.CreatedAt });
-            entity.HasIndex(static e => new { e.TenantId, e.ProductId });
+
+            entity.HasIndex(static e => new { e.TenantId, e.ProductId, e.SupplierId }).IsUnique();
         });
     }
 }
@@ -68,8 +67,8 @@ public sealed class EfProductOptionStore : IProductOptionStore
         // The analyzers ask for a culture and for a StringComparison overload of Contains. EF Core translates neither, and the Npgsql provider does not translate ToLowerInvariant either; ToLower() becomes lower() on both sides. Test on PostgreSQL before removing this pragma.
 #pragma warning disable CA1304, CA1311, CA1862
         return await _context.Set<ProductOption>().AsNoTracking()
-            .Where(e => e.SupplierId.ToLower().Contains(needle))
-            .OrderBy(static e => e.SupplierId).ThenBy(static e => e.Id)
+            .Where(e => e.Name.ToLower().Contains(needle))
+            .OrderBy(static e => e.Name).ThenBy(static e => e.Id)
             .Take(limit)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 #pragma warning restore CA1304, CA1311, CA1862
@@ -119,5 +118,17 @@ public sealed class EfProductOptionStore : IProductOptionStore
     {
         ArgumentNullException.ThrowIfNull(entity);
         _context.Set<ProductOption>().Add(entity);
+    }
+
+    /// <inheritdoc />
+    public Task<ProductOption?> FindByKeyAsync(Guid productId, string supplierId, CancellationToken cancellationToken)
+        => _context.Set<ProductOption>().SingleOrDefaultAsync(e => e.ProductId == productId && e.SupplierId == supplierId, cancellationToken);
+
+    /// <inheritdoc />
+    public Task RemoveAsync(ProductOption entity, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        _context.Set<ProductOption>().Remove(entity);
+        return Task.CompletedTask;
     }
 }

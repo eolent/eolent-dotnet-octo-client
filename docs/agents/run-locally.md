@@ -9,5 +9,8 @@ Run it locally: a PostgreSQL database (`docker run -d -e POSTGRES_PASSWORD=postg
 ```bash
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/OctoClient.Host    # listens on http://localhost:5000; creates the tables from the model while there is no migration
 TOKEN=$(ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/OctoClient.Host --no-build -- --mint-token sub=11111111-1111-4111-8111-111111111111 tenant=none)
-curl -H "Authorization: Bearer $TOKEN" http://localhost:5000/api/v1/tenants    # 403 until OwnGrantStore grants that principal the tenants permissions; 401 without the token
+curl -H "Authorization: Bearer $TOKEN" http://localhost:5000/api/v1/settings    # the settings of the modules and their values; 401 without the token
+curl -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"value": "..."}' http://localhost:5000/api/v1/settings/<Module>.<Name>    # set one (Settings.Settings.Manage)
 ```
+
+The account `11111111-1111-4111-8111-111111111111` is in `Accounts:Administrators` of `appsettings.Development.json`, so `OwnGrantStore` gives it every permission: as the administrator of a tenant (settings, audit and every module's permissions), and at host level every permission of scope host. Any other account holds nothing (403) until your own grants say otherwise. `appsettings.json` lists nobody: do not put the development account into a deployment.

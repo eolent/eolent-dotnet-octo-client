@@ -14,8 +14,8 @@ public sealed class ProductUnit : ITenantScoped, IVersioned
     /// <summary>The tenant the row belongs to; the data layer stamps it and never lets it change.</summary>
     public Guid TenantId { get; set; }
 
-    /// <summary>The internalName.</summary>
-    public string? InternalName { get; set; }
+    /// <summary>The name.</summary>
+    public string Name { get; set; } = string.Empty;
 
     /// <summary>The supplierId.</summary>
     public string SupplierId { get; set; } = string.Empty;
@@ -25,9 +25,6 @@ public sealed class ProductUnit : ITenantScoped, IVersioned
 
     /// <summary>The type.</summary>
     public string? Type { get; set; }
-
-    /// <summary>The reference.</summary>
-    public string? Reference { get; set; }
 
     /// <summary>When the row was created.</summary>
     public DateTimeOffset CreatedAt { get; set; }

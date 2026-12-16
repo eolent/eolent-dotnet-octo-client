@@ -5,7 +5,7 @@ export const bookingUnitItemMessages = {
     "octo.bookingUnitItem.menu": "Booking unit items",
     "octo.bookingUnitItem.new": "New booking unit item",
     "octo.bookingUnitItem.none": "There are no booking unit items yet.",
-    "octo.bookingUnitItem.field.supplierUnitId": "Supplier unit id",
+    "octo.bookingUnitItem.field.unitType": "Unit type",
     "octo.bookingUnitItem.field.bookingId": "Booking",
     "octo.bookingUnitItem.field.productUnitId": "Product unit",
     "octo.bookingUnitItem.find.bookingId": "Find a booking",
@@ -26,7 +26,7 @@ export const bookingUnitItemMessages = {
     // The names of this entity and its fields (the first 5 entries) are still the English words: translate them. The rest is Czech already.
     "octo.bookingUnitItem.title": "Booking unit items",
     "octo.bookingUnitItem.menu": "Booking unit items",
-    "octo.bookingUnitItem.field.supplierUnitId": "Supplier unit id",
+    "octo.bookingUnitItem.field.unitType": "Unit type",
     "octo.bookingUnitItem.field.bookingId": "Booking",
     "octo.bookingUnitItem.field.productUnitId": "Product unit",
     "octo.bookingUnitItem.none": "Zatím tu nic není.",

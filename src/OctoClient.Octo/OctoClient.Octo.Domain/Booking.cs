@@ -17,11 +17,14 @@ public sealed class Booking : ITenantScoped, IVersioned
     /// <summary>The resellerReference.</summary>
     public string? ResellerReference { get; set; }
 
-    /// <summary>The uuid sent to the supplier: made with the draft, never changed.</summary>
-    public Guid Uuid { get; set; }
+    /// <summary>The availabilitySlotId.</summary>
+    public Guid AvailabilitySlotId { get; set; }
 
-    /// <summary>Our state (<see cref="BookingStatus" />); only <see cref="BookingStateMachine" /> moves it.</summary>
-    public string Status { get; set; } = BookingStatus.Draft;
+    /// <summary>The uuid.</summary>
+    public string? Uuid { get; set; }
+
+    /// <summary>The status.</summary>
+    public string? Status { get; set; }
 
     /// <summary>The supplierStatus.</summary>
     public string? SupplierStatus { get; set; }
@@ -29,32 +32,17 @@ public sealed class Booking : ITenantScoped, IVersioned
     /// <summary>The supplierReference.</summary>
     public string? SupplierReference { get; set; }
 
-    /// <summary>The availabilitySlotId.</summary>
-    public Guid AvailabilitySlotId { get; set; }
-
-    /// <summary>The option of the slot (ours), kept so that the unit items can be checked against it after the slot is refreshed away.</summary>
-    public Guid ProductOptionId { get; set; }
-
-    /// <summary>The availabilityId.</summary>
-    public string? AvailabilityId { get; set; }
-
-    /// <summary>The supplierProductId.</summary>
-    public string? SupplierProductId { get; set; }
-
-    /// <summary>The supplierOptionId.</summary>
-    public string? SupplierOptionId { get; set; }
-
     /// <summary>The utcExpiresAt.</summary>
     public DateTimeOffset? UtcExpiresAt { get; set; }
 
-    /// <summary>The fullName.</summary>
-    public string? FullName { get; set; }
-
-    /// <summary>The emailAddress.</summary>
-    public string? EmailAddress { get; set; }
-
     /// <summary>The lastError.</summary>
     public string? LastError { get; set; }
+
+    /// <summary>The contactFullName.</summary>
+    public string? ContactFullName { get; set; }
+
+    /// <summary>The contactEmailAddress.</summary>
+    public string? ContactEmailAddress { get; set; }
 
     /// <summary>The readBackAttempts.</summary>
     public int? ReadBackAttempts { get; set; }

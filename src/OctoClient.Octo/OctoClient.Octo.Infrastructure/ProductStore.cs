@@ -24,14 +24,13 @@ public sealed class ProductModel : IModuleModel
             entity.Property(static e => e.Id).ValueGeneratedNever();
             entity.Property(static e => e.Name).HasMaxLength(CreateProductValidator.NameLength).IsRequired();
             entity.Property(static e => e.SupplierId).HasMaxLength(CreateProductValidator.SupplierIdLength).IsRequired();
-            entity.Property(static e => e.InternalName).HasMaxLength(CreateProductValidator.InternalNameLength);
             entity.Property(static e => e.TimeZone).HasMaxLength(CreateProductValidator.TimeZoneLength);
             entity.Property(static e => e.DefaultCurrency).HasMaxLength(CreateProductValidator.DefaultCurrencyLength);
-            entity.Property(static e => e.AvailabilityType).HasMaxLength(CreateProductValidator.AvailabilityTypeLength);
             entity.HasIndex(static e => new { e.TenantId, e.Name });
-            // The supplier's id names one product of the tenant: two syncs at once cannot both add it.
-            entity.HasIndex(static e => new { e.TenantId, e.SupplierId }).IsUnique();
             entity.HasIndex(static e => new { e.TenantId, e.CreatedAt });
+
+            // The supplier's id is the natural key of the mirror (written by hand: module add has no --key).
+            entity.HasIndex(static e => new { e.TenantId, e.SupplierId }).IsUnique();
         });
     }
 }

@@ -38,12 +38,12 @@ public sealed class ManifestOperationsTests
         if (Environment.GetEnvironmentVariable("EOLENT_UPDATE_MANIFESTS") == "1")
         {
             var bare = WebApplication.CreateBuilder();
-            bare.Services.AddEolent(static _ => { });
-            new OctoModule().ConfigureServices(bare.Services);
+            // Loaded with its manifest (edited by hand): the client's conditional header Octo-Env needs the declared setting Octo.TestMode, or AddEolentHttpClient refuses the registration.
+            bare.Services.AddEolent(static b => b.AddModule(new OctoModule()));
             Services(bare.Services);
             using var unloaded = bare.Build();
             unloaded.MapEolentOcto();
-            unloaded.MapEolentAccess(OctoEndpoints.Module);
+            unloaded.MapEolentAccess("octo");
             if (ManifestOperations.Update(ManifestPath(), OpenApiDocument.Operations(((IEndpointRouteBuilder)unloaded).DataSources), "octo"))
             {
                 // The module under test is loaded from the embedded copy, which only a build refreshes. A run that only updated must not go green by accident: build and run again to check.
@@ -56,7 +56,7 @@ public sealed class ManifestOperationsTests
         Services(builder.Services);
         using var app = builder.Build();
         app.MapEolentOcto();
-        app.MapEolentAccess(OctoEndpoints.Module);
+        app.MapEolentAccess("octo");
         // An application that maps the access endpoint of the module in its host (app.MapEolentAccess("octo")) maps it here too: it is an operation of the manifest, and the check below reports
         // it as extra when this test does not know it.
         var operations = OpenApiDocument.Operations(((IEndpointRouteBuilder)app).DataSources);

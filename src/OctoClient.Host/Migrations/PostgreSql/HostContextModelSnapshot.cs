@@ -517,9 +517,6 @@ namespace OctoClient.Host.Migrations.PostgreSql
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<bool?>("AllDay")
-                        .HasColumnType("boolean");
-
                     b.Property<bool?>("Available")
                         .HasColumnType("boolean");
 
@@ -545,9 +542,8 @@ namespace OctoClient.Host.Migrations.PostgreSql
                         .HasColumnType("uuid");
 
                     b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)");
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<string>("SupplierId")
                         .IsRequired()
@@ -576,7 +572,7 @@ namespace OctoClient.Host.Migrations.PostgreSql
 
                     b.HasIndex("TenantId", "CreatedAt");
 
-                    b.HasIndex("TenantId", "ProductOptionId", "LocalDate");
+                    b.HasIndex("TenantId", "LocalDateTimeStart");
 
                     b.HasIndex("TenantId", "ProductOptionId", "SupplierId")
                         .IsUnique();
@@ -589,33 +585,26 @@ namespace OctoClient.Host.Migrations.PostgreSql
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("AvailabilityId")
+                    b.Property<Guid>("AvailabilitySlotId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContactEmailAddress")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<Guid>("AvailabilitySlotId")
-                        .HasColumnType("uuid");
+                    b.Property<string>("ContactFullName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("EmailAddress")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("FullName")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
                     b.Property<string>("LastError")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.Property<DateTimeOffset?>("NextReadBackAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("ProductOptionId")
-                        .HasColumnType("uuid");
 
                     b.Property<int?>("ReadBackAttempts")
                         .HasColumnType("integer");
@@ -625,21 +614,12 @@ namespace OctoClient.Host.Migrations.PostgreSql
                         .HasColumnType("character varying(100)");
 
                     b.Property<string>("Status")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<string>("SupplierOptionId")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("SupplierProductId")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
                     b.Property<string>("SupplierReference")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("SupplierStatus")
                         .HasMaxLength(30)
@@ -655,8 +635,9 @@ namespace OctoClient.Host.Migrations.PostgreSql
                     b.Property<DateTimeOffset?>("UtcExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid>("Uuid")
-                        .HasColumnType("uuid");
+                    b.Property<string>("Uuid")
+                        .HasMaxLength(36)
+                        .HasColumnType("character varying(36)");
 
                     b.Property<string>("Version")
                         .IsConcurrencyToken()
@@ -673,11 +654,6 @@ namespace OctoClient.Host.Migrations.PostgreSql
                     b.HasIndex("TenantId", "CreatedAt");
 
                     b.HasIndex("TenantId", "ResellerReference");
-
-                    b.HasIndex("TenantId", "Uuid")
-                        .IsUnique();
-
-                    b.HasIndex("TenantId", "Status", "NextReadBackAt");
 
                     b.ToTable("octo_bookings", (string)null);
                 });
@@ -696,13 +672,13 @@ namespace OctoClient.Host.Migrations.PostgreSql
                     b.Property<Guid>("ProductUnitId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("SupplierUnitId")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
                     b.Property<Guid>("TenantId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("UnitType")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -723,7 +699,7 @@ namespace OctoClient.Host.Migrations.PostgreSql
 
                     b.HasIndex("TenantId", "ProductUnitId");
 
-                    b.HasIndex("TenantId", "SupplierUnitId");
+                    b.HasIndex("TenantId", "UnitType");
 
                     b.ToTable("octo_bookingunititems", (string)null);
                 });
@@ -733,10 +709,6 @@ namespace OctoClient.Host.Migrations.PostgreSql
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("AvailabilityType")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -744,14 +716,10 @@ namespace OctoClient.Host.Migrations.PostgreSql
                         .HasMaxLength(3)
                         .HasColumnType("character varying(3)");
 
-                    b.Property<string>("InternalName")
-                        .HasMaxLength(400)
-                        .HasColumnType("character varying(400)");
-
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(400)
-                        .HasColumnType("character varying(400)");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("SupplierId")
                         .IsRequired()
@@ -763,8 +731,8 @@ namespace OctoClient.Host.Migrations.PostgreSql
                         .HasColumnType("uuid");
 
                     b.Property<string>("TimeZone")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -797,16 +765,13 @@ namespace OctoClient.Host.Migrations.PostgreSql
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("InternalName")
-                        .HasMaxLength(400)
-                        .HasColumnType("character varying(400)");
-
                     b.Property<bool?>("IsDefault")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Name")
-                        .HasMaxLength(400)
-                        .HasColumnType("character varying(400)");
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uuid");
@@ -835,7 +800,7 @@ namespace OctoClient.Host.Migrations.PostgreSql
 
                     b.HasIndex("TenantId", "CreatedAt");
 
-                    b.HasIndex("TenantId", "ProductId");
+                    b.HasIndex("TenantId", "Name");
 
                     b.HasIndex("TenantId", "ProductId", "SupplierId")
                         .IsUnique();
@@ -851,16 +816,13 @@ namespace OctoClient.Host.Migrations.PostgreSql
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("InternalName")
-                        .HasMaxLength(400)
-                        .HasColumnType("character varying(400)");
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<Guid>("ProductOptionId")
                         .HasColumnType("uuid");
-
-                    b.Property<string>("Reference")
-                        .HasMaxLength(400)
-                        .HasColumnType("character varying(400)");
 
                     b.Property<string>("SupplierId")
                         .IsRequired()
@@ -890,7 +852,7 @@ namespace OctoClient.Host.Migrations.PostgreSql
 
                     b.HasIndex("TenantId", "CreatedAt");
 
-                    b.HasIndex("TenantId", "ProductOptionId");
+                    b.HasIndex("TenantId", "Name");
 
                     b.HasIndex("TenantId", "ProductOptionId", "SupplierId")
                         .IsUnique();

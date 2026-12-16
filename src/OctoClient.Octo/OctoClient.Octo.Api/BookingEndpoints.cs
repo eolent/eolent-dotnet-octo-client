@@ -15,7 +15,7 @@ using OctoClient.Octo.Domain;
 namespace OctoClient.Octo.Api;
 
 /// <summary>A Booking as the API shows it: <c>id</c>, <c>createdAt</c> and <c>updatedAt</c> are on every persisted resource (spec/api-conventions.md section 4); <c>version</c> is the concurrency token.</summary>
-public sealed record BookingResponse(Guid Id, string? ResellerReference, Guid Uuid, string Status, string? SupplierStatus, string? SupplierReference, Guid AvailabilitySlotId, Guid ProductOptionId, string? AvailabilityId, string? SupplierProductId, string? SupplierOptionId, DateTimeOffset? UtcExpiresAt, string? FullName, string? EmailAddress, string? LastError, int? ReadBackAttempts, DateTimeOffset? NextReadBackAt, string Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+public sealed record BookingResponse(Guid Id, string? ResellerReference, Guid AvailabilitySlotId, string? Uuid, string? Status, string? SupplierStatus, string? SupplierReference, DateTimeOffset? UtcExpiresAt, string? LastError, string? ContactFullName, string? ContactEmailAddress, int? ReadBackAttempts, DateTimeOffset? NextReadBackAt, string Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
 
 /// <summary>The envelope of a list (spec/api-conventions.md section 5).</summary>
 public sealed record BookingListResponse(IReadOnlyList<BookingResponse> Items, string? NextCursor, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TotalCount = null);
@@ -56,58 +56,15 @@ public static class BookingEndpoints
             .EolentOperation(Module, "octoBookingsGet", Tenancy.TenantScoped, "Booking", "One Booking of the current tenant.")
             .EmitsETag()
             .Produces<BookingResponse>(StatusCodes.Status200OK);
-        MapAction(endpoints, "reserve", "Reserve", "octoBookingsReserve", "Sends a draft to the supplier (POST /bookings, never repeated): the supplier holds it (OnHold). No answer: Unknown, answered 200. 409 when the state does not allow it (nothing is sent) or the supplier refuses (lastError; the state stays).", static (id, _, actions, ct) => actions.ReserveAsync(id, ct));
-        endpoints.MapPost("/api/v1/bookings/{bookingId}/actions/confirm", (Func<string, ConfirmBooking, HttpContext, BookingActionService, Task<IResult>>)ConfirmAsync)
-            .RequirePermission("Octo.Bookings.Confirm")
-            .EolentOperation(Module, "octoBookingsConfirm", Tenancy.TenantScoped, "Booking", "Confirms a hold at the supplier with the lead traveller (fullName, emailAddress). No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses (lastError; the state stays).")
-            .Accepts<ConfirmBooking>("application/json")
-            .EmitsETag()
-            .Produces<BookingResponse>(StatusCodes.Status200OK);
-        endpoints.MapPost("/api/v1/bookings/{bookingId}/actions/cancel", (Func<string, CancelBooking?, HttpContext, BookingActionService, Task<IResult>>)CancelAsync)
-            .RequirePermission("Octo.Bookings.Cancel")
-            .EolentOperation(Module, "octoBookingsCancel", Tenancy.TenantScoped, "Booking", "Cancels a hold or a confirmed booking at the supplier (reason optional). No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses.")
-            .Accepts<CancelBooking>("application/json")
-            .EmitsETag()
-            .Produces<BookingResponse>(StatusCodes.Status200OK);
-        MapAction(endpoints, "extend", "Extend", "octoBookingsExtend", "Extends a hold at the supplier. No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses.", static (id, _, actions, ct) => actions.ExtendAsync(id, ct));
-        MapAction(endpoints, "read-back", "ReadBack", "octoBookingsReadBack", "Reads the booking back from the supplier (GET /bookings/{uuid}) and copies its state; an Unknown booking the supplier does not have goes back to Draft. 409 when the supplier fails (the state stays).", static (id, _, actions, ct) => actions.ReadBackAsync(id, ct));
-        MapAction(endpoints, "mark-failed", "MarkFailed", "octoBookingsMarkFailed", "Gives up an Unknown booking: Failed, without a call. 409 in any other state.", static (id, _, actions, ct) => actions.MarkFailedAsync(id, ct));
         return endpoints;
     }
 
-    private static void MapAction(IEndpointRouteBuilder endpoints, string verb, string permission, string operationId, string description, Func<Guid, HttpContext, BookingActionService, System.Threading.CancellationToken, Task<Booking>> action)
-    {
-        endpoints.MapPost("/api/v1/bookings/{bookingId}/actions/" + verb, async (string bookingId, HttpContext context, BookingActionService actions) =>
-            {
-                var entity = await action(ParseId(bookingId), context, actions, context.RequestAborted).ConfigureAwait(false);
-                return Answer(context, entity);
-            })
-            .RequirePermission("Octo.Bookings." + permission)
-            .EolentOperation(Module, operationId, Tenancy.TenantScoped, "Booking", description)
-            .EmitsETag()
-            .Produces<BookingResponse>(StatusCodes.Status200OK);
-    }
-
-    private static async Task<IResult> ConfirmAsync(string bookingId, ConfirmBooking body, HttpContext context, BookingActionService actions)
-        => Answer(context, await actions.ConfirmAsync(ParseId(bookingId), body, context.RequestAborted).ConfigureAwait(false));
-
-    // The body is optional: no body is a cancellation without a reason.
-    private static async Task<IResult> CancelAsync(string bookingId, CancelBooking? body, HttpContext context, BookingActionService actions)
-        => Answer(context, await actions.CancelAsync(ParseId(bookingId), body, context.RequestAborted).ConfigureAwait(false));
-
-    private static IResult Answer(HttpContext context, Booking entity)
-    {
-        context.Response.SetETag(entity);
-        return Results.Ok(Show(entity));
-    }
-
-    private static BookingResponse Show(Booking entity) => new(entity.Id, entity.ResellerReference, entity.Uuid, entity.Status, entity.SupplierStatus, entity.SupplierReference, entity.AvailabilitySlotId, entity.ProductOptionId, entity.AvailabilityId, entity.SupplierProductId, entity.SupplierOptionId, entity.UtcExpiresAt, entity.FullName, entity.EmailAddress, entity.LastError, entity.ReadBackAttempts, entity.NextReadBackAt, entity.Version, entity.CreatedAt, entity.UpdatedAt);
+    internal static BookingResponse Show(Booking entity) => new(entity.Id, entity.ResellerReference, entity.AvailabilitySlotId, entity.Uuid, entity.Status, entity.SupplierStatus, entity.SupplierReference, entity.UtcExpiresAt, entity.LastError, entity.ContactFullName, entity.ContactEmailAddress, entity.ReadBackAttempts, entity.NextReadBackAt, entity.Version, entity.CreatedAt, entity.UpdatedAt);
 
     private static async Task<IResult> CreateAsync(HttpContext context, BookingService service)
     {
-        // A body that is not JSON is a Malformed validation error (the problem-details middleware); a body that is JSON but not valid is the validator's.
-        var request = await context.Request.ReadFromJsonAsync<CreateBooking>(context.RequestAborted).ConfigureAwait(false)
-            ?? throw new EolentValidationException([new ValidationItem("Eolent.Validation.Malformed")]);
+        // An empty body, null or a body that is not JSON is a Malformed validation error (JsonBody); a body that is JSON but not valid is the validator's.
+        var request = await context.Request.ReadJsonBodyAsync<CreateBooking>(context.RequestAborted).ConfigureAwait(false);
         var entity = await service.CreateAsync(request, context.RequestAborted).ConfigureAwait(false);
         context.Response.SetETag(entity);
         return Results.Created($"/api/v1/bookings/{entity.Id}", Show(entity));

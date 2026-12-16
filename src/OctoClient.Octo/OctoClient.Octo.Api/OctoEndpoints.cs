@@ -23,6 +23,14 @@ public static class OctoEndpoints
         endpoints.MapAvailabilitySlotOperations();
         endpoints.MapBookingOperations();
         endpoints.MapBookingUnitItemOperations();
+        endpoints.MapProductOptionRefreshAvailabilityAction();
+        endpoints.MapBookingReserveAction();
+        endpoints.MapBookingExtendAction();
+        endpoints.MapBookingReadBackAction();
+        endpoints.MapBookingMarkFailedAction();
+        endpoints.MapBookingConfirmAction();
+        endpoints.MapBookingCancelAction();
+        endpoints.MapProductSyncAction();
         return endpoints;
     }
 }

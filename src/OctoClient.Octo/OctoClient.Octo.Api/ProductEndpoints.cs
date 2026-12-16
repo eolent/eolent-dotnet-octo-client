@@ -15,10 +15,7 @@ using OctoClient.Octo.Domain;
 namespace OctoClient.Octo.Api;
 
 /// <summary>A Product as the API shows it: <c>id</c>, <c>createdAt</c> and <c>updatedAt</c> are on every persisted resource (spec/api-conventions.md section 4); <c>version</c> is the concurrency token.</summary>
-public sealed record ProductResponse(Guid Id, string Name, string SupplierId, string? InternalName, string? TimeZone, string? DefaultCurrency, string? AvailabilityType, string Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
-
-/// <summary>What a product sync changed.</summary>
-public sealed record ProductSyncResponse(int Added, int Updated, int Removed);
+public sealed record ProductResponse(Guid Id, string Name, string SupplierId, string? TimeZone, string? DefaultCurrency, string Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
 
 /// <summary>The envelope of a list (spec/api-conventions.md section 5).</summary>
 public sealed record ProductListResponse(IReadOnlyList<ProductResponse> Items, string? NextCursor, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TotalCount = null);
@@ -52,20 +49,10 @@ public static class ProductEndpoints
             .EolentOperation(Module, "octoProductsGet", Tenancy.TenantScoped, "Product", "One Product of the current tenant.")
             .EmitsETag()
             .Produces<ProductResponse>(StatusCodes.Status200OK);
-        endpoints.MapPost("/api/v1/products/actions/sync", (Func<HttpContext, ProductSyncService, Task<IResult>>)SyncAsync)
-            .RequirePermission("Octo.Products.Sync")
-            .EolentOperation(Module, "octoProductsSync", Tenancy.TenantScoped, "Product", "Runs the product sync with the supplier now: adds, updates and removes products with their options and units. 409 when the supplier fails; the mirror then stays as it was.")
-            .Produces<ProductSyncResponse>(StatusCodes.Status200OK);
         return endpoints;
     }
 
-    private static async Task<IResult> SyncAsync(HttpContext context, ProductSyncService sync)
-    {
-        var result = await sync.SyncAsync(context.RequestAborted).ConfigureAwait(false);
-        return Results.Ok(new ProductSyncResponse(result.Added, result.Updated, result.Removed));
-    }
-
-    private static ProductResponse Show(Product entity) => new(entity.Id, entity.Name, entity.SupplierId, entity.InternalName, entity.TimeZone, entity.DefaultCurrency, entity.AvailabilityType, entity.Version, entity.CreatedAt, entity.UpdatedAt);
+    private static ProductResponse Show(Product entity) => new(entity.Id, entity.Name, entity.SupplierId, entity.TimeZone, entity.DefaultCurrency, entity.Version, entity.CreatedAt, entity.UpdatedAt);
 
     private static async Task<IResult> GetAsync(string productId, HttpContext context, ProductService service)
     {

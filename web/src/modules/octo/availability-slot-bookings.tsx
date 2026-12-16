@@ -22,7 +22,7 @@ import {
 } from "@eolent/ui";
 import { useAppClient } from "../../client-context.tsx";
 import type { operations } from "../../generated/schema.d.ts";
-import { asDateTime, asInteger, asText, createBodyOf, textOf } from "../fields.ts";
+import { asText, createBodyOf, textOf } from "../fields.ts";
 import type { Converter } from "../fields.ts";
 
 type CreateBody = operations["octoBookingsCreate"]["requestBody"]["content"]["application/json"];
@@ -30,38 +30,12 @@ type CreateBody = operations["octoBookingsCreate"]["requestBody"]["content"]["ap
 /** How the text of each field of the form becomes the value of the request body; the availability slot is the open one. */
 const converters = {
   resellerReference: asText,
-  uuid: asText,
-  status: asText,
-  supplierStatus: asText,
-  supplierReference: asText,
-  availabilityId: asText,
-  supplierProductId: asText,
-  supplierOptionId: asText,
-  utcExpiresAt: asDateTime,
-  fullName: asText,
-  emailAddress: asText,
-  lastError: asText,
-  readBackAttempts: asInteger,
-  nextReadBackAt: asDateTime,
 } satisfies Record<string, Converter>;
 
 function useAvailabilitySlotBookingsSpecs(): readonly FieldSpec[] {
   const t = useT();
   return [
     { name: "resellerReference", label: t("octo.booking.field.resellerReference"), maxLength: 100 },
-    { name: "uuid", label: t("octo.booking.field.uuid"), format: "guid" },
-    { name: "status", label: t("octo.booking.field.status"), type: "select", options: [{ value: "", label: t("octo.booking.noValue") }, { value: "Draft", label: t("octo.booking.value.status.Draft") }, { value: "OnHold", label: t("octo.booking.value.status.OnHold") }, { value: "Confirmed", label: t("octo.booking.value.status.Confirmed") }, { value: "Cancelled", label: t("octo.booking.value.status.Cancelled") }, { value: "Expired", label: t("octo.booking.value.status.Expired") }, { value: "Failed", label: t("octo.booking.value.status.Failed") }, { value: "Unknown", label: t("octo.booking.value.status.Unknown") }] },
-    { name: "supplierStatus", label: t("octo.booking.field.supplierStatus"), maxLength: 30 },
-    { name: "supplierReference", label: t("octo.booking.field.supplierReference"), maxLength: 100 },
-    { name: "availabilityId", label: t("octo.booking.field.availabilityId"), maxLength: 200 },
-    { name: "supplierProductId", label: t("octo.booking.field.supplierProductId"), maxLength: 200 },
-    { name: "supplierOptionId", label: t("octo.booking.field.supplierOptionId"), maxLength: 200 },
-    { name: "utcExpiresAt", label: t("octo.booking.field.utcExpiresAt"), type: "datetime" },
-    { name: "fullName", label: t("octo.booking.field.fullName"), maxLength: 200 },
-    { name: "emailAddress", label: t("octo.booking.field.emailAddress"), maxLength: 200 },
-    { name: "lastError", label: t("octo.booking.field.lastError"), type: "textarea", maxLength: 500 },
-    { name: "readBackAttempts", label: t("octo.booking.field.readBackAttempts"), type: "integer" },
-    { name: "nextReadBackAt", label: t("octo.booking.field.nextReadBackAt"), type: "datetime" },
   ];
 }
 
@@ -95,9 +69,6 @@ function AvailabilitySlotBookingsList(props: { readonly availabilitySlotId: stri
             <TableHeader>
               <TableRow>
                 <TableHead>{t("octo.booking.field.resellerReference")}</TableHead>
-                <TableHead>{t("octo.booking.field.uuid")}</TableHead>
-                <TableHead>{t("octo.booking.field.status")}</TableHead>
-                <TableHead>{t("octo.booking.field.supplierStatus")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -108,9 +79,6 @@ function AvailabilitySlotBookingsList(props: { readonly availabilitySlotId: stri
                       {textOf(booking.resellerReference)}
                     </RecordLink>
                   </TableCell>
-                  <TableCell>{textOf(booking.uuid)}</TableCell>
-                  <TableCell>{textOf(booking.status) === "" ? "" : t("octo.booking.value.status." + textOf(booking.status))}</TableCell>
-                  <TableCell>{textOf(booking.supplierStatus)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -142,7 +110,7 @@ function NewBooking(props: { readonly availabilitySlotId: string; readonly onCre
   const specs = useAvailabilitySlotBookingsSpecs();
   const change = useChange();
   const validation = useValidation(specs);
-  const [values, setValues] = useState<Values>({ status: "Draft" });
+  const [values, setValues] = useState<Values>({});
   return (
     <form
       noValidate
@@ -162,7 +130,7 @@ function NewBooking(props: { readonly availabilitySlotId: string; readonly onCre
           )
           .then((created) => {
             if (created !== undefined) {
-              setValues({ status: "Draft" });
+              setValues({});
               props.onCreated();
             }
           });

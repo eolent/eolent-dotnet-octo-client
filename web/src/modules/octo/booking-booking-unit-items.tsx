@@ -24,31 +24,39 @@ import {
 import { useAppClient } from "../../client-context.tsx";
 import type { operations } from "../../generated/schema.d.ts";
 import { asText, createBodyOf, textOf } from "../fields.ts";
-import { useProductUnitNames } from "./product-unit-picker.tsx";
+import { ProductUnitPicker, useProductUnitNames } from "./product-unit-picker.tsx";
 import type { Converter } from "../fields.ts";
 
 type BookingUnitItemRecord = operations["octoBookingUnitItemsGet"]["responses"][200]["content"]["application/json"];
 type CreateBody = operations["octoBookingUnitItemsCreate"]["requestBody"]["content"]["application/json"];
 
-/** How the text of each field of the form becomes the value of the request body; the booking is the open one. The supplier's unit id is copied from the unit by the backend. */
+/** How the text of each field of the form becomes the value of the request body; the booking is the open one. */
 const converters = {
+  unitType: asText,
   productUnitId: asText,
 } satisfies Record<string, Converter>;
+
+function useBookingBookingUnitItemsSpecs(): readonly FieldSpec[] {
+  const t = useT();
+  return [
+    { name: "unitType", label: t("octo.bookingUnitItem.field.unitType"), maxLength: 50 },
+  ];
+}
 
 /** The permission that shows Remove: the one that gates the DELETE operation (Octo.BookingUnitItems.Delete). */
 const removePermission = "Octo.BookingUnitItems.Delete";
 
 /** The booking unit items of the booking `bookingId`, for a person who may read them (nothing is read for anyone else). */
-export function BookingBookingUnitItems(props: { readonly bookingId: string; readonly draft: boolean; readonly productOptionId: string }): ReactNode {
+export function BookingBookingUnitItems(props: { readonly bookingId: string; readonly draft?: boolean }): ReactNode {
   return (
     <Allowed permission="Octo.BookingUnitItems.Read">
-      <BookingBookingUnitItemsList bookingId={props.bookingId} draft={props.draft} productOptionId={props.productOptionId} />
+      <BookingBookingUnitItemsList bookingId={props.bookingId} draft={props.draft ?? true} />
     </Allowed>
   );
 }
 
-// Unit items are added and removed only while the booking is a draft (the backend refuses it otherwise): the form and Remove are shown only then.
-function BookingBookingUnitItemsList(props: { readonly bookingId: string; readonly draft: boolean; readonly productOptionId: string }): ReactNode {
+// Unit items are added and removed only while the booking is a draft (the backend answers 409 otherwise).
+function BookingBookingUnitItemsList(props: { readonly bookingId: string; readonly draft: boolean }): ReactNode {
   const t = useT();
   const client = useAppClient();
   const list = useList(
@@ -69,9 +77,9 @@ function BookingBookingUnitItemsList(props: { readonly bookingId: string; readon
           <Table aria-label={t("octo.bookingUnitItem.title")}>
             <TableHeader>
               <TableRow>
-                <TableHead>{t("octo.bookingUnitItem.field.supplierUnitId")}</TableHead>
+                <TableHead>{t("octo.bookingUnitItem.field.unitType")}</TableHead>
                 <TableHead>{t("octo.bookingUnitItem.field.productUnitId")}</TableHead>
-                {props.draft ? <TableHead>{t("octo.bookingUnitItem.remove")}</TableHead> : null}
+                <TableHead>{t("octo.bookingUnitItem.remove")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -79,7 +87,7 @@ function BookingBookingUnitItemsList(props: { readonly bookingId: string; readon
                 <TableRow key={bookingUnitItem.id}>
                   <TableCell>
                     <RecordLink base="/booking-unit-items" id={bookingUnitItem.id} variant="ghost" size="sm">
-                      {textOf(bookingUnitItem.supplierUnitId)}
+                      {textOf(bookingUnitItem.unitType)}
                     </RecordLink>
                   </TableCell>
                   <TableCell>
@@ -91,11 +99,9 @@ function BookingBookingUnitItemsList(props: { readonly bookingId: string; readon
                       </Allowed>
                     )}
                   </TableCell>
-                  {props.draft ? (
-                    <TableCell actions>
-                      <BookingUnitItemRemove bookingUnitItem={bookingUnitItem} onRemoved={list.reload} />
-                    </TableCell>
-                  ) : null}
+                  <TableCell actions>
+                    {props.draft ? <BookingUnitItemRemove bookingUnitItem={bookingUnitItem} onRemoved={list.reload} /> : null}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -114,7 +120,7 @@ function BookingBookingUnitItemsList(props: { readonly bookingId: string; readon
         />
         {props.draft ? (
           <Allowed permission="Octo.BookingUnitItems.Create">
-            <NewBookingUnitItem bookingId={props.bookingId} productOptionId={props.productOptionId} onCreated={list.reload} />
+            <NewBookingUnitItem bookingId={props.bookingId} onCreated={list.reload} />
           </Allowed>
         ) : null}
       </Stack>
@@ -123,32 +129,11 @@ function BookingBookingUnitItemsList(props: { readonly bookingId: string; readon
 }
 
 /** Adds a booking unit item to the booking: the form of the other fields, with one Idempotency-Key per form. */
-function NewBookingUnitItem(props: { readonly bookingId: string; readonly productOptionId: string; readonly onCreated: () => void }): ReactNode {
+function NewBookingUnitItem(props: { readonly bookingId: string; readonly onCreated: () => void }): ReactNode {
   const t = useT();
   const client = useAppClient();
+  const specs = useBookingBookingUnitItemsSpecs();
   const change = useChange();
-  // The units of the booking's option: the only ones the backend takes for this booking.
-  const units = useList(
-    (cursor, signal) =>
-      client.get("/api/v1/productunits", {
-        query: { limit: 100, ...(cursor === undefined ? {} : { cursor }) },
-        filter: { productOptionId: props.productOptionId },
-        signal,
-      }),
-    [client, props.productOptionId],
-  );
-  const specs: readonly FieldSpec[] = [
-    {
-      name: "productUnitId",
-      label: t("octo.bookingUnitItem.field.productUnitId"),
-      type: "select",
-      required: true,
-      options: [
-        { value: "", label: "" },
-        ...units.items.map((unit) => ({ value: unit.id, label: [unit.type, unit.internalName ?? unit.supplierId].filter((part) => part !== null && part !== "").join(" · ") })),
-      ],
-    },
-  ];
   const validation = useValidation(specs);
   const [values, setValues] = useState<Values>({});
   return (
@@ -186,6 +171,19 @@ function NewBookingUnitItem(props: { readonly bookingId: string; readonly produc
           onChange={(name, value) => {
             setValues((previous) => ({ ...previous, [name]: value }));
             validation.edit(name, { ...values, [name]: value });
+          }}
+        />
+        <ProductUnitPicker
+          id="booking-new-bookingUnitItem-productUnitId"
+          label={t("octo.bookingUnitItem.field.productUnitId")}
+          searchLabel={t("octo.bookingUnitItem.find.productUnitId")}
+          moreLabel={t("octo.bookingUnitItem.pickMore")}
+          value={values.productUnitId ?? ""}
+          error={change.fields.productUnitId ?? validation.errors.productUnitId}
+          disabled={change.pending}
+          onChange={(id) => {
+            setValues((previous) => ({ ...previous, productUnitId: id }));
+            validation.edit("productUnitId", { ...values, productUnitId: id });
           }}
         />
         {change.problem === undefined ? null : <ProblemAlert problem={change.problem} />}

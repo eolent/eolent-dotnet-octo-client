@@ -20,6 +20,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OctoClient.Octo.Api;
+using OctoClient.Octo.Application;
 
 namespace OctoClient.Octo.Tests;
 
@@ -60,6 +61,9 @@ public sealed class OctoApiHost : IAsyncDisposable
         public Task<TenantInfo?> FindBySlugAsync(string slug, CancellationToken cancellationToken) => Task.FromResult(All.FirstOrDefault(t => t.Slug == slug));
     }
 
+    /// <summary>The scripted supplier the module calls.</summary>
+    internal FakeSupplier Supplier { get; } = new();
+
     /// <summary>Builds and starts the host.</summary>
     public OctoApiHost()
     {
@@ -81,6 +85,9 @@ public sealed class OctoApiHost : IAsyncDisposable
         var database = Guid.NewGuid().ToString();
         builder.Services.AddEolentData<Context>((_, options) => options.UseInMemoryDatabase(database));
         builder.Services.AddEolentTestAuthentication(_issuer);
+        // The supplier is scripted: the last registration of ISupplierClient wins over the typed client of the module.
+        builder.Services.AddSingleton(Supplier);
+        builder.Services.AddScoped<ISupplierClient>(static provider => provider.GetRequiredService<FakeSupplier>());
         _app = builder.Build();
         _app.UseEolentProblemDetails();
         _app.UseRouting();

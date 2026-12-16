@@ -8,6 +8,12 @@
   "operationPrefix": "octoAvailabilitySlots",
   "fields": [
     {
+      "name": "localDateTimeStart",
+      "type": "string",
+      "required": true,
+      "length": 40
+    },
+    {
       "name": "supplierId",
       "type": "string",
       "required": true,
@@ -20,37 +26,21 @@
       "reference": "ProductOption"
     },
     {
-      "name": "localDate",
-      "type": "date",
-      "required": true
-    },
-    {
-      "name": "localDateTimeStart",
-      "type": "string",
-      "required": true,
-      "length": 40
-    },
-    {
       "name": "localDateTimeEnd",
       "type": "string",
       "required": false,
       "length": 40
     },
     {
-      "name": "allDay",
-      "type": "bool",
-      "required": false
-    },
-    {
-      "name": "available",
-      "type": "bool",
-      "required": false
+      "name": "localDate",
+      "type": "date",
+      "required": true
     },
     {
       "name": "status",
       "type": "string",
-      "required": true,
-      "length": 40
+      "required": false,
+      "length": 30
     },
     {
       "name": "vacancies",
@@ -60,6 +50,11 @@
     {
       "name": "capacity",
       "type": "int",
+      "required": false
+    },
+    {
+      "name": "available",
+      "type": "bool",
       "required": false
     }
   ],
@@ -72,7 +67,7 @@
       "entity": "ProductOption",
       "apiPath": "productoptions",
       "idParam": "productoptionId",
-      "display": "supplierId",
+      "display": "name",
       "plural": "ProductOptions"
     }
   }

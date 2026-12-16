@@ -21,14 +21,13 @@ function useProductUnitSpecs(): readonly FieldSpec[] {
   const t = useT();
   const readsProductOptions = usePermission("Octo.ProductOptions.Read");
   return [
-    { name: "internalName", label: t("octo.productUnit.field.internalName"), type: "textarea", maxLength: 400 },
+    { name: "name", label: t("octo.productUnit.field.name"), required: true, maxLength: 200 },
     { name: "supplierId", label: t("octo.productUnit.field.supplierId"), required: true, maxLength: 200 },
     { name: "productOptionId", label: t("octo.productUnit.field.productOptionId"), required: true, format: "guid",
       labelField: "productOptionIdName",
       ...(readsProductOptions ? ({ display: "record", recordBase: "/product-options" } as const) : {}),
     },
     { name: "type", label: t("octo.productUnit.field.type"), maxLength: 50 },
-    { name: "reference", label: t("octo.productUnit.field.reference"), type: "textarea", maxLength: 400 },
   ];
 }
 
@@ -47,8 +46,8 @@ export function ProductUnitPage(): ReactNode {
     (open: (id: string) => void) =>
       declaredColumns<ProductUnitRow>(declared, [
         {
-          id: "supplierId",
-          header: t("octo.productUnit.field.supplierId"),
+          id: "name",
+          header: t("octo.productUnit.field.name"),
           hideable: false,
           filter: { kind: "text" },
           cell: (productUnit) => (
@@ -61,15 +60,15 @@ export function ProductUnitPage(): ReactNode {
                 open(productUnit.id);
               }}
             >
-              {textOf(productUnit.supplierId)}
+              {textOf(productUnit.name)}
             </RecordLink>
           ),
         },
         {
-          id: "internalName",
-          header: t("octo.productUnit.field.internalName"),
+          id: "supplierId",
+          header: t("octo.productUnit.field.supplierId"),
           filter: { kind: "text" },
-          cell: (productUnit) => textOf(productUnit.internalName),
+          cell: (productUnit) => textOf(productUnit.supplierId),
         },
         {
           id: "productOptionId",
@@ -88,12 +87,6 @@ export function ProductUnitPage(): ReactNode {
           header: t("octo.productUnit.field.type"),
           filter: { kind: "text" },
           cell: (productUnit) => textOf(productUnit.type),
-        },
-        {
-          id: "reference",
-          header: t("octo.productUnit.field.reference"),
-          filter: { kind: "text" },
-          cell: (productUnit) => textOf(productUnit.reference),
         },
         { id: "createdAt", header: t("shell.grid.created"), cell: (productUnit) => date(productUnit.createdAt) },
       ]),
@@ -138,13 +131,13 @@ function ProductUnitDetail(props: { readonly id: string; readonly onChanged: () 
           !readsProductOptions || textOf(productUnit.productOptionId) === ""
             ? undefined
             : client.get("/api/v1/productoptions/{productoptionId}", { path: { productoptionId: textOf(productUnit.productOptionId) }, signal }).then(
-                (found) => textOf(found.supplierId),
+                (found) => textOf(found.name),
                 () => undefined,
               ),
         ]);
         return { ...productUnit, productOptionIdName };
       }}
-      title={(productUnit) => textOf(productUnit.supplierId)}
+      title={(productUnit) => textOf(productUnit.name)}
       fields={useProductUnitSpecs()}
       related={[
         { id: "product-unit-booking-unit-items", permission: "Octo.BookingUnitItems.Read", render: (productUnit) => <ProductUnitBookingUnitItems productUnitId={productUnit.id} /> },

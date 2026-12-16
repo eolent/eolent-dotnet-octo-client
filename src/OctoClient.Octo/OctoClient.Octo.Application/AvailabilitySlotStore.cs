@@ -30,7 +30,7 @@ public interface IAvailabilitySlotStore
     /// <summary>The rows with these ids.</summary>
     Task<IReadOnlyList<AvailabilitySlot>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
-    /// <summary>The rows whose SupplierId contains the text (the case does not matter), at most <paramref name="limit"/>.</summary>
+    /// <summary>The rows whose LocalDateTimeStart contains the text (the case does not matter), at most <paramref name="limit"/>.</summary>
     Task<IReadOnlyList<AvailabilitySlot>> SearchAsync(string text, int limit, CancellationToken cancellationToken);
 
     /// <summary>A page of the current tenant's rows that pass the filter, newest first, after <paramref name="after"/> when given.</summary>
@@ -41,4 +41,10 @@ public interface IAvailabilitySlotStore
 
     /// <summary>Starts tracking a new row; the unit of work saves it.</summary>
     void Add(AvailabilitySlot entity);
+
+    /// <summary>One tracked AvailabilitySlot of the current tenant by its key within the productOptionId (the key the other side names it by), or null: what a sync looks up before it adds or changes a row.</summary>
+    Task<AvailabilitySlot?> FindByKeyAsync(Guid productOptionId, string supplierId, CancellationToken cancellationToken);
+
+    /// <summary>Marks a tracked row for deletion (a row the other side no longer has); the unit of work deletes it with the rest of the sync.</summary>
+    Task RemoveAsync(AvailabilitySlot entity, CancellationToken cancellationToken);
 }

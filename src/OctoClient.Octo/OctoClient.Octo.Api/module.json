@@ -3,7 +3,7 @@
   "name": "octo",
   "version": "0.2.0-alpha.11.src",
   "displayName": "Octo",
-  "description": "The mirror of an OCTO supplier's products, options, units and availability, kept by a sync with the supplier, and the bookings sent to that supplier.",
+  "description": "A client of an OCTO supplier: a mirror of its products and availability, and bookings sent to it.",
   "permissions": [
     {
       "name": "Octo.Products",
@@ -16,7 +16,7 @@
     },
     {
       "name": "Octo.Products.Sync",
-      "displayName": "Sync Products with the supplier",
+      "displayName": "Sync Products",
       "parent": "Octo.Products"
     },
     {
@@ -29,6 +29,11 @@
       "parent": "Octo.ProductOptions"
     },
     {
+      "name": "Octo.ProductOptions.RefreshAvailability",
+      "displayName": "Refresh availability ProductOptions",
+      "parent": "Octo.ProductOptions"
+    },
+    {
       "name": "Octo.ProductUnits",
       "displayName": "ProductUnits"
     },
@@ -38,26 +43,12 @@
       "parent": "Octo.ProductUnits"
     },
     {
-      "name": "Octo.Jobs",
-      "displayName": "Jobs"
-    },
-    {
-      "name": "Octo.Jobs.Run",
-      "displayName": "Start the jobs",
-      "parent": "Octo.Jobs"
-    },
-    {
       "name": "Octo.AvailabilitySlots",
       "displayName": "AvailabilitySlots"
     },
     {
       "name": "Octo.AvailabilitySlots.Read",
       "displayName": "Read AvailabilitySlots",
-      "parent": "Octo.AvailabilitySlots"
-    },
-    {
-      "name": "Octo.AvailabilitySlots.Refresh",
-      "displayName": "Refresh the availability of an option from the supplier",
       "parent": "Octo.AvailabilitySlots"
     },
     {
@@ -76,32 +67,32 @@
     },
     {
       "name": "Octo.Bookings.Reserve",
-      "displayName": "Reserve Bookings at the supplier",
-      "parent": "Octo.Bookings"
-    },
-    {
-      "name": "Octo.Bookings.Confirm",
-      "displayName": "Confirm Bookings at the supplier",
-      "parent": "Octo.Bookings"
-    },
-    {
-      "name": "Octo.Bookings.Cancel",
-      "displayName": "Cancel Bookings at the supplier",
+      "displayName": "Reserve Bookings",
       "parent": "Octo.Bookings"
     },
     {
       "name": "Octo.Bookings.Extend",
-      "displayName": "Extend the hold of Bookings at the supplier",
+      "displayName": "Extend Bookings",
       "parent": "Octo.Bookings"
     },
     {
       "name": "Octo.Bookings.ReadBack",
-      "displayName": "Read Bookings back from the supplier",
+      "displayName": "Read back Bookings",
       "parent": "Octo.Bookings"
     },
     {
       "name": "Octo.Bookings.MarkFailed",
-      "displayName": "Mark Unknown Bookings as failed",
+      "displayName": "Mark failed Bookings",
+      "parent": "Octo.Bookings"
+    },
+    {
+      "name": "Octo.Bookings.Confirm",
+      "displayName": "Confirm Bookings",
+      "parent": "Octo.Bookings"
+    },
+    {
+      "name": "Octo.Bookings.Cancel",
+      "displayName": "Cancel Bookings",
       "parent": "Octo.Bookings"
     },
     {
@@ -122,6 +113,15 @@
       "name": "Octo.BookingUnitItems.Delete",
       "displayName": "Delete BookingUnitItems",
       "parent": "Octo.BookingUnitItems"
+    },
+    {
+      "name": "Octo.Jobs",
+      "displayName": "Jobs"
+    },
+    {
+      "name": "Octo.Jobs.Run",
+      "displayName": "Start the jobs",
+      "parent": "Octo.Jobs"
     }
   ],
   "settings": [
@@ -142,29 +142,63 @@
     },
     {
       "name": "Octo.Supplier.Capabilities",
-      "displayName": "OCTO capabilities",
-      "description": "The value of the Octo-Capabilities header sent on every request to the supplier (comma separated, for example octo/pricing).",
+      "displayName": "Capabilities of Supplier",
+      "description": "The OCTO capabilities sent in Octo-Capabilities (for example octo/pricing); empty asks for none.",
       "valueType": "string",
       "scope": "tenant",
-      "default": "octo/pricing"
+      "default": ""
     },
     {
-      "name": "Octo.Supplier.TestMode",
+      "name": "Octo.TestMode",
       "displayName": "Test mode",
-      "description": "While true, every request to the supplier sends Octo-Env: test (test sales: no availability used, no invoice).",
+      "description": "While true, every request to the supplier sends Octo-Env: test.",
       "valueType": "boolean",
       "scope": "tenant",
       "default": true
     },
     {
-      "name": "Octo.Availability.Days",
+      "name": "Octo.AvailabilityDays",
       "displayName": "Availability window (days)",
-      "description": "How many days from today the availability of an option is read.",
+      "description": "How many days, from today in the product's time zone, the availability mirror holds.",
       "valueType": "integer",
       "scope": "tenant",
       "default": 14
     }
   ],
+  "errors": [
+    {
+      "code": "Octo.Supplier.Failed",
+      "status": 409,
+      "description": "The supplier refused the call, did not answer, or could not be called.",
+      "arguments": [
+        "code",
+        "message"
+      ]
+    },
+    {
+      "code": "Octo.Bookings.ActionNotAllowed",
+      "status": 409,
+      "description": "The booking's state does not allow the action; the supplier was not called.",
+      "arguments": [
+        "action",
+        "status"
+      ]
+    },
+    {
+      "code": "Octo.BookingUnitItems.BookingNotDraft",
+      "status": 409,
+      "description": "Unit items are added or removed only while the booking is a draft.",
+      "arguments": [
+        "status"
+      ]
+    }
+  ],
+  "localization": {
+    "defaultCulture": "en",
+    "resources": [
+      "i18n/en.json"
+    ]
+  },
   "entities": [
     {
       "name": "Product",
@@ -273,7 +307,7 @@
       "operationId": "octoBookingsCancel",
       "method": "POST",
       "path": "/api/v1/bookings/{bookingId}/actions/cancel",
-      "description": "Cancels a hold or a confirmed booking at the supplier (reason optional). No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses.",
+      "description": "Cancel a Booking.",
       "permission": "Octo.Bookings.Cancel",
       "tenancy": "tenantScoped",
       "entity": "Booking"
@@ -282,7 +316,7 @@
       "operationId": "octoBookingsConfirm",
       "method": "POST",
       "path": "/api/v1/bookings/{bookingId}/actions/confirm",
-      "description": "Confirms a hold at the supplier with the lead traveller (fullName, emailAddress). No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses (lastError; the state stays).",
+      "description": "Confirm a Booking.",
       "permission": "Octo.Bookings.Confirm",
       "tenancy": "tenantScoped",
       "entity": "Booking"
@@ -291,7 +325,7 @@
       "operationId": "octoBookingsExtend",
       "method": "POST",
       "path": "/api/v1/bookings/{bookingId}/actions/extend",
-      "description": "Extends a hold at the supplier. No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses.",
+      "description": "Extend a Booking.",
       "permission": "Octo.Bookings.Extend",
       "tenancy": "tenantScoped",
       "entity": "Booking"
@@ -300,7 +334,7 @@
       "operationId": "octoBookingsMarkFailed",
       "method": "POST",
       "path": "/api/v1/bookings/{bookingId}/actions/mark-failed",
-      "description": "Gives up an Unknown booking: Failed, without a call. 409 in any other state.",
+      "description": "Mark failed a Booking.",
       "permission": "Octo.Bookings.MarkFailed",
       "tenancy": "tenantScoped",
       "entity": "Booking"
@@ -309,7 +343,7 @@
       "operationId": "octoBookingsReadBack",
       "method": "POST",
       "path": "/api/v1/bookings/{bookingId}/actions/read-back",
-      "description": "Reads the booking back from the supplier (GET /bookings/{uuid}) and copies its state; an Unknown booking the supplier does not have goes back to Draft. 409 when the supplier fails (the state stays).",
+      "description": "Read back a Booking.",
       "permission": "Octo.Bookings.ReadBack",
       "tenancy": "tenantScoped",
       "entity": "Booking"
@@ -318,7 +352,7 @@
       "operationId": "octoBookingsReserve",
       "method": "POST",
       "path": "/api/v1/bookings/{bookingId}/actions/reserve",
-      "description": "Sends a draft to the supplier (POST /bookings, never repeated): the supplier holds it (OnHold). No answer: Unknown, answered 200. 409 when the state does not allow it (nothing is sent) or the supplier refuses (lastError; the state stays).",
+      "description": "Reserve a Booking.",
       "permission": "Octo.Bookings.Reserve",
       "tenancy": "tenantScoped",
       "entity": "Booking"
@@ -388,10 +422,10 @@
       "operationId": "octoProductOptionsRefreshAvailability",
       "method": "POST",
       "path": "/api/v1/productoptions/{productoptionId}/actions/refresh-availability",
-      "description": "Reads the option's availability from the supplier for the product's today and the days after it (days, default the setting Octo.Availability.Days) and replaces the option's slots in that window. 409 when the supplier fails; the slots then stay as they were.",
-      "permission": "Octo.AvailabilitySlots.Refresh",
+      "description": "Refresh availability a ProductOption.",
+      "permission": "Octo.ProductOptions.RefreshAvailability",
       "tenancy": "tenantScoped",
-      "entity": "AvailabilitySlot"
+      "entity": "ProductOption"
     },
     {
       "operationId": "octoProductsList",
@@ -406,7 +440,7 @@
       "operationId": "octoProductsSync",
       "method": "POST",
       "path": "/api/v1/products/actions/sync",
-      "description": "Runs the product sync with the supplier now: adds, updates and removes products with their options and units. 409 when the supplier fails; the mirror then stays as it was.",
+      "description": "Sync the Products from the supplier now.",
       "permission": "Octo.Products.Sync",
       "tenancy": "tenantScoped",
       "entity": "Product"
@@ -438,61 +472,5 @@
       "tenancy": "tenantScoped",
       "entity": "ProductUnit"
     }
-  ],
-  "errors": [
-    {
-      "code": "Octo.Supplier.Refused",
-      "status": 409,
-      "description": "The supplier answered with an error; supplierError is its OCTO code.",
-      "arguments": [
-        "supplierError",
-        "supplierStatus"
-      ]
-    },
-    {
-      "code": "Octo.Supplier.NoAnswer",
-      "status": 409,
-      "description": "The supplier did not answer (a timeout, a dropped connection).",
-      "arguments": [
-        "supplierError",
-        "supplierStatus"
-      ]
-    },
-    {
-      "code": "Octo.Supplier.NotConfigured",
-      "status": 409,
-      "description": "A setting of the supplier connection has no value.",
-      "arguments": [
-        "supplierError",
-        "supplierStatus"
-      ]
-    },
-    {
-      "code": "Octo.Booking.NotAllowed",
-      "status": 409,
-      "description": "The booking's state does not allow the action; nothing was sent to the supplier.",
-      "arguments": [
-        "status",
-        "action"
-      ]
-    },
-    {
-      "code": "Octo.Booking.NoUnitItems",
-      "status": 409,
-      "description": "A booking without unit items cannot be reserved.",
-      "arguments": []
-    },
-    {
-      "code": "Octo.Booking.Changed",
-      "status": 409,
-      "description": "The booking was changed by someone else while the supplier was called; read it again.",
-      "arguments": []
-    }
-  ],
-  "localization": {
-    "defaultCulture": "en",
-    "resources": [
-      "i18n/en.json"
-    ]
-  }
+  ]
 }

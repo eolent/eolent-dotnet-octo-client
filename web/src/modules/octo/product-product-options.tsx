@@ -18,6 +18,7 @@ import {
 } from "@eolent/ui";
 import { useAppClient } from "../../client-context.tsx";
 import { textOf } from "../fields.ts";
+import { ProductOptionUnitsInline } from "./product-option-units.tsx";
 
 
 /** The product options of the product `productId`, for a person who may read them (nothing is read for anyone else). */
@@ -49,9 +50,8 @@ function ProductProductOptionsList(props: { readonly productId: string }): React
           <Table aria-label={t("octo.productOption.title")}>
             <TableHeader>
               <TableRow>
-                <TableHead>{t("octo.productOption.field.supplierId")}</TableHead>
                 <TableHead>{t("octo.productOption.field.name")}</TableHead>
-                <TableHead>{t("octo.productOption.field.internalName")}</TableHead>
+                <TableHead>{t("octo.productOption.field.supplierId")}</TableHead>
                 <TableHead>{t("octo.productOption.field.isDefault")}</TableHead>
                 <TableHead>{t("octo.productUnit.title")}</TableHead>
               </TableRow>
@@ -61,14 +61,13 @@ function ProductProductOptionsList(props: { readonly productId: string }): React
                 <TableRow key={productOption.id}>
                   <TableCell>
                     <RecordLink base="/product-options" id={productOption.id} variant="ghost" size="sm">
-                      {textOf(productOption.supplierId)}
+                      {textOf(productOption.name)}
                     </RecordLink>
                   </TableCell>
-                  <TableCell>{textOf(productOption.name)}</TableCell>
-                  <TableCell>{textOf(productOption.internalName)}</TableCell>
+                  <TableCell>{textOf(productOption.supplierId)}</TableCell>
                   <TableCell>{productOption.isDefault === null ? "" : t(productOption.isDefault ? "octo.productOption.yes" : "octo.productOption.no")}</TableCell>
                   <TableCell>
-                    <OptionUnits productOptionId={productOption.id} />
+                    <ProductOptionUnitsInline productOptionId={productOption.id} />
                   </TableCell>
                 </TableRow>
               ))}
@@ -88,49 +87,5 @@ function ProductProductOptionsList(props: { readonly productId: string }): React
         />
       </Stack>
     </Section>
-  );
-}
-
-/** The units of one option, as a short list of their type and name (read-only: the sync writes them). Shown only to a person who may read units. */
-function OptionUnits(props: { readonly productOptionId: string }): ReactNode {
-  return (
-    <Allowed permission="Octo.ProductUnits.Read">
-      <OptionUnitsList productOptionId={props.productOptionId} />
-    </Allowed>
-  );
-}
-
-function OptionUnitsList(props: { readonly productOptionId: string }): ReactNode {
-  const t = useT();
-  const client = useAppClient();
-  const list = useList(
-    (cursor, signal) =>
-      client.get("/api/v1/productunits", {
-        query: { limit: 50, ...(cursor === undefined ? {} : { cursor }) },
-        filter: { productOptionId: props.productOptionId },
-        signal,
-      }),
-    [client, props.productOptionId],
-  );
-  if (list.problem !== undefined) {
-    return <ProblemAlert problem={list.problem} onRetry={list.reload} />;
-  }
-  if (list.loading && list.items.length === 0) {
-    return <Spinner label={t("shell.loading")} />;
-  }
-  if (list.items.length === 0) {
-    return t("octo.productUnit.none");
-  }
-  return (
-    <ul aria-label={t("octo.productUnit.title")}>
-      {list.items.map((unit) => (
-        <li key={unit.id}>
-          <RecordLink base="/product-units" id={unit.id} variant="ghost" size="sm">
-            {[unit.type, unit.internalName ?? unit.supplierId].filter((part) => part !== null && part !== "").join(" · ")}
-          </RecordLink>
-        </li>
-      ))}
-      {list.hasMore ? <li>…</li> : null}
-    </ul>
   );
 }

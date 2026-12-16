@@ -20,17 +20,11 @@ public sealed class Product : ITenantScoped, IVersioned
     /// <summary>The supplierId.</summary>
     public string SupplierId { get; set; } = string.Empty;
 
-    /// <summary>The internalName.</summary>
-    public string? InternalName { get; set; }
-
     /// <summary>The timeZone.</summary>
     public string? TimeZone { get; set; }
 
     /// <summary>The defaultCurrency.</summary>
     public string? DefaultCurrency { get; set; }
-
-    /// <summary>The availabilityType.</summary>
-    public string? AvailabilityType { get; set; }
 
     /// <summary>When the row was created.</summary>
     public DateTimeOffset CreatedAt { get; set; }

@@ -8,10 +8,10 @@
   "operationPrefix": "octoProductUnits",
   "fields": [
     {
-      "name": "internalName",
+      "name": "name",
       "type": "string",
-      "required": false,
-      "length": 400
+      "required": true,
+      "length": 200
     },
     {
       "name": "supplierId",
@@ -30,12 +30,6 @@
       "type": "string",
       "required": false,
       "length": 50
-    },
-    {
-      "name": "reference",
-      "type": "string",
-      "required": false,
-      "length": 400
     }
   ],
   "create": false,
@@ -47,7 +41,7 @@
       "entity": "ProductOption",
       "apiPath": "productoptions",
       "idParam": "productoptionId",
-      "display": "supplierId",
+      "display": "name",
       "plural": "ProductOptions"
     }
   }

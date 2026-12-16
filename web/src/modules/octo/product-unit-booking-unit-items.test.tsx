@@ -10,7 +10,7 @@ stubDialogs();
 
 const bookingUnitItem = {
   id: "c1",
-  supplierUnitId: "Sample supplierUnitId",
+  unitType: "Sample unitType",
   bookingId: "11111111-1111-4111-8111-111111111111",
   productUnitId: "22222222-2222-4222-8222-222222222222",
   version: "v1",
@@ -36,7 +36,7 @@ describe("the booking unit items of a product unit", () => {
   it("lists the booking unit items whose product unit id is the open one", async () => {
     const { client, calls } = fakeClient(answers);
     section(client, ["Octo.BookingUnitItems.Read"]);
-    expect(await screen.findByText("Sample supplierUnitId")).toBeTruthy();
+    expect(await screen.findByText("Sample unitType")).toBeTruthy();
     const read = calls.find((c) => c.method === "GET" && c.path === "/api/v1/bookingunititems")?.options as { filter: Record<string, string> };
     expect(read.filter).toEqual({ productUnitId: "22222222-2222-4222-8222-222222222222" });
   });
@@ -54,7 +54,7 @@ describe("the booking unit items of a product unit", () => {
       "POST /api/v1/bookingunititems": () => bookingUnitItem,
     });
     section(client, ["Octo.BookingUnitItems.Read", "Octo.BookingUnitItems.Create", "Octo.Bookings.Read"]);
-    await screen.findByText("Sample supplierUnitId");
+    await screen.findByText("Sample unitType");
     fireEvent.change(await screen.findByLabelText(/^Booking$/), { target: { value: "Sample" } });
     fireEvent.click(await screen.findByRole("option", { name: "Sample resellerReference" }));
     fireEvent.click(screen.getByRole("button", { name: "New booking unit item" }));

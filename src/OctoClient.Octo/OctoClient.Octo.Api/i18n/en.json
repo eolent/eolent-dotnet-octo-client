@@ -1,0 +1,8 @@
+{
+  "Octo.Supplier.Refused.Title": "The supplier refused the request",
+  "Octo.Supplier.Refused.Detail": "The supplier answered with the error {supplierError} (status {supplierStatus}).",
+  "Octo.Supplier.NoAnswer.Title": "The supplier did not answer",
+  "Octo.Supplier.NoAnswer.Detail": "The supplier did not answer in time ({supplierError}); nothing was changed.",
+  "Octo.Supplier.NotConfigured.Title": "The supplier connection is not configured",
+  "Octo.Supplier.NotConfigured.Detail": "The supplier connection is not configured ({supplierError}): set Octo.Supplier.BaseAddress and Octo.Supplier.ApiKey."
+}

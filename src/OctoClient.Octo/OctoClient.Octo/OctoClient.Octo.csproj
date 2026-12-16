@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>OctoClient.Octo</RootNamespace>
+    <Description>The Eolent Octo module: install this package and add OctoModule.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OctoClient.Octo.Api\OctoClient.Octo.Api.csproj" />
+    <ProjectReference Include="..\OctoClient.Octo.Application\OctoClient.Octo.Application.csproj" />
+    <ProjectReference Include="..\OctoClient.Octo.Contracts\OctoClient.Octo.Contracts.csproj" />
+    <ProjectReference Include="..\OctoClient.Octo.Domain\OctoClient.Octo.Domain.csproj" />
+    <ProjectReference Include="..\OctoClient.Octo.Infrastructure\OctoClient.Octo.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

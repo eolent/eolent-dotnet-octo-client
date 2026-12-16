@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>OctoClient.Octo.Api</RootNamespace>
+    <Description>The Octo module: its manifest, its registration and its operations.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Eolent.Kernel.Http" />
+    <PackageReference Include="Eolent.Kernel.AspNetCore" />
+    <PackageReference Include="Eolent.Kernel" />
+    <PackageReference Include="Eolent.Architecture" PrivateAssets="all" ExcludeAssets="compile;runtime" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="module.json" />
+    <EmbeddedResource Include="i18n/en.json" LogicalName="i18n/en.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OctoClient.Octo.Application\OctoClient.Octo.Application.csproj" />
+    <ProjectReference Include="..\OctoClient.Octo.Contracts\OctoClient.Octo.Contracts.csproj" />
+    <ProjectReference Include="..\OctoClient.Octo.Infrastructure\OctoClient.Octo.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

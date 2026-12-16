@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>OctoClient.Octo.Infrastructure</RootNamespace>
+    <Description>The Octo module's store over EF Core: its tables.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Eolent.Kernel.Http" />
+    <PackageReference Include="Eolent.Kernel.Data" />
+    <PackageReference Include="Eolent.Architecture" PrivateAssets="all" ExcludeAssets="compile;runtime" />
+    <ProjectReference Include="..\OctoClient.Octo.Application\OctoClient.Octo.Application.csproj" />
+    <ProjectReference Include="..\OctoClient.Octo.Contracts\OctoClient.Octo.Contracts.csproj" />
+    <ProjectReference Include="..\OctoClient.Octo.Domain\OctoClient.Octo.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

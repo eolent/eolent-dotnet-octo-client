@@ -1,0 +1,25 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # Eolent from source: the harness pins the eolent-dotnet commit and builds it with a version of its own into a local feed.
+      - uses: actions/checkout@v4
+        with:
+          repository: eolent/eolent-octo-client-harness
+          path: .harness
+      - name: Build Eolent from source
+        run: .harness/build/pack-eolent.sh
+      - name: Build, format, test
+        run: |
+          source .harness/.cache/eolent-env.sh
+          dotnet build OctoClient.slnx -warnaserror
+          dotnet format OctoClient.slnx --verify-no-changes --no-restore
+          dotnet test OctoClient.slnx --no-build

@@ -1,0 +1,54 @@
+{
+  "definitionVersion": 2,
+  "module": "Octo",
+  "entity": "ProductUnit",
+  "plural": "ProductUnits",
+  "apiPath": "productunits",
+  "idParam": "productunitId",
+  "operationPrefix": "octoProductUnits",
+  "fields": [
+    {
+      "name": "internalName",
+      "type": "string",
+      "required": false,
+      "length": 400
+    },
+    {
+      "name": "supplierId",
+      "type": "string",
+      "required": true,
+      "length": 200
+    },
+    {
+      "name": "productOptionId",
+      "type": "guid",
+      "required": true,
+      "reference": "ProductOption"
+    },
+    {
+      "name": "type",
+      "type": "string",
+      "required": false,
+      "length": 50
+    },
+    {
+      "name": "reference",
+      "type": "string",
+      "required": false,
+      "length": 400
+    }
+  ],
+  "create": false,
+  "update": false,
+  "delete": false,
+  "deletePermission": "Delete",
+  "references": {
+    "productOptionId": {
+      "entity": "ProductOption",
+      "apiPath": "productoptions",
+      "idParam": "productoptionId",
+      "display": "supplierId",
+      "plural": "ProductOptions"
+    }
+  }
+}

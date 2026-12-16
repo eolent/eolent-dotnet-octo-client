@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "Eolent.Architecture": {
+        "type": "Direct",
+        "requested": "[0.2.0-alpha.11.src, )",
+        "resolved": "0.2.0-alpha.11.src",
+        "contentHash": "6B1xlkwX60tHhtm+dP/ROvzQA8HlodnXw1ZfSjLGMsOsYCz0vxR+IUWtYML7oQYKSu3WHhoacQA8PiZQW1URkw==",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.BannedApiAnalyzers": "5.6.0"
+        }
+      },
+      "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
+        "type": "Transitive",
+        "resolved": "5.6.0",
+        "contentHash": "Kcobt3pnOdO0A+6CKiMHZdTEluJpsfxiV20axtZdmfBQnDmiWTKPJADlgAfdTuKNAnVarrkJa0UEGwuOo91muw=="
+      }
+    }
+  }
+}

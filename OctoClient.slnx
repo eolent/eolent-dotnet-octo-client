@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OctoClient.Host/OctoClient.Host.csproj" />
+  </Folder>
+  <Folder Name="/src/OctoClient.Octo/">
+    <Project Path="src/OctoClient.Octo/OctoClient.Octo.Api/OctoClient.Octo.Api.csproj" />
+    <Project Path="src/OctoClient.Octo/OctoClient.Octo.Application/OctoClient.Octo.Application.csproj" />
+    <Project Path="src/OctoClient.Octo/OctoClient.Octo.Contracts/OctoClient.Octo.Contracts.csproj" />
+    <Project Path="src/OctoClient.Octo/OctoClient.Octo.Domain/OctoClient.Octo.Domain.csproj" />
+    <Project Path="src/OctoClient.Octo/OctoClient.Octo.Infrastructure/OctoClient.Octo.Infrastructure.csproj" />
+    <Project Path="src/OctoClient.Octo/OctoClient.Octo/OctoClient.Octo.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OctoClient.Architecture.Tests/OctoClient.Architecture.Tests.csproj" />
+    <Project Path="tests/OctoClient.Octo.Tests/OctoClient.Octo.Tests.csproj" />
+  </Folder>
+</Solution>

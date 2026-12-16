@@ -1,0 +1,218 @@
+{
+  "manifestVersion": "0.2",
+  "name": "octo",
+  "version": "0.2.0-alpha.11.src",
+  "displayName": "Octo",
+  "description": "The mirror of an OCTO supplier's products (and later availability and bookings), kept by a sync with the supplier.",
+  "permissions": [
+    {
+      "name": "Octo.Products",
+      "displayName": "Products"
+    },
+    {
+      "name": "Octo.Products.Read",
+      "displayName": "Read Products",
+      "parent": "Octo.Products"
+    },
+    {
+      "name": "Octo.Products.Sync",
+      "displayName": "Sync Products with the supplier",
+      "parent": "Octo.Products"
+    },
+    {
+      "name": "Octo.ProductOptions",
+      "displayName": "ProductOptions"
+    },
+    {
+      "name": "Octo.ProductOptions.Read",
+      "displayName": "Read ProductOptions",
+      "parent": "Octo.ProductOptions"
+    },
+    {
+      "name": "Octo.ProductUnits",
+      "displayName": "ProductUnits"
+    },
+    {
+      "name": "Octo.ProductUnits.Read",
+      "displayName": "Read ProductUnits",
+      "parent": "Octo.ProductUnits"
+    },
+    {
+      "name": "Octo.Jobs",
+      "displayName": "Jobs"
+    },
+    {
+      "name": "Octo.Jobs.Run",
+      "displayName": "Start the jobs",
+      "parent": "Octo.Jobs"
+    }
+  ],
+  "settings": [
+    {
+      "name": "Octo.Supplier.BaseAddress",
+      "displayName": "Address of Supplier",
+      "description": "The base address of the outside service Supplier; a test or a staging deployment points the client elsewhere with it.",
+      "valueType": "string",
+      "scope": "tenant",
+      "default": "https://api.ventrata.com/octo"
+    },
+    {
+      "name": "Octo.Supplier.ApiKey",
+      "displayName": "API key of Supplier",
+      "description": "The API key of Supplier, sent as Authorization: Bearer by the kernel to the base address only; encrypted, never returned by the API.",
+      "valueType": "secret",
+      "scope": "tenant"
+    },
+    {
+      "name": "Octo.Supplier.Capabilities",
+      "displayName": "OCTO capabilities",
+      "description": "The value of the Octo-Capabilities header sent on every request to the supplier (comma separated, for example octo/pricing).",
+      "valueType": "string",
+      "scope": "tenant",
+      "default": "octo/pricing"
+    },
+    {
+      "name": "Octo.Supplier.TestMode",
+      "displayName": "Test mode",
+      "description": "While true, every request to the supplier sends Octo-Env: test (test sales: no availability used, no invoice).",
+      "valueType": "boolean",
+      "scope": "tenant",
+      "default": true
+    },
+    {
+      "name": "Octo.Availability.Days",
+      "displayName": "Availability window (days)",
+      "description": "How many days from today the availability of an option is read.",
+      "valueType": "integer",
+      "scope": "tenant",
+      "default": 14
+    }
+  ],
+  "entities": [
+    {
+      "name": "Product",
+      "tenancy": "tenantScoped",
+      "auditing": true
+    },
+    {
+      "name": "ProductOption",
+      "tenancy": "tenantScoped",
+      "auditing": true
+    },
+    {
+      "name": "ProductUnit",
+      "tenancy": "tenantScoped",
+      "auditing": true
+    }
+  ],
+  "jobs": [
+    {
+      "name": "Octo.Products.Sync",
+      "schedule": {
+        "cron": "0 * * * *"
+      },
+      "tenancy": "perTenant",
+      "runPermission": "Octo.Jobs.Run"
+    }
+  ],
+  "operations": [
+    {
+      "operationId": "octoProductOptionsList",
+      "method": "GET",
+      "path": "/api/v1/productoptions",
+      "description": "The ProductOptions of the current tenant.",
+      "permission": "Octo.ProductOptions.Read",
+      "tenancy": "tenantScoped",
+      "entity": "ProductOption"
+    },
+    {
+      "operationId": "octoProductOptionsGet",
+      "method": "GET",
+      "path": "/api/v1/productoptions/{productoptionId}",
+      "description": "One ProductOption of the current tenant.",
+      "permission": "Octo.ProductOptions.Read",
+      "tenancy": "tenantScoped",
+      "entity": "ProductOption"
+    },
+    {
+      "operationId": "octoProductsList",
+      "method": "GET",
+      "path": "/api/v1/products",
+      "description": "The Products of the current tenant.",
+      "permission": "Octo.Products.Read",
+      "tenancy": "tenantScoped",
+      "entity": "Product"
+    },
+    {
+      "operationId": "octoProductsSync",
+      "method": "POST",
+      "path": "/api/v1/products/actions/sync",
+      "description": "Runs the product sync with the supplier now: adds, updates and removes products with their options and units. 409 when the supplier fails; the mirror then stays as it was.",
+      "permission": "Octo.Products.Sync",
+      "tenancy": "tenantScoped",
+      "entity": "Product"
+    },
+    {
+      "operationId": "octoProductsGet",
+      "method": "GET",
+      "path": "/api/v1/products/{productId}",
+      "description": "One Product of the current tenant.",
+      "permission": "Octo.Products.Read",
+      "tenancy": "tenantScoped",
+      "entity": "Product"
+    },
+    {
+      "operationId": "octoProductUnitsList",
+      "method": "GET",
+      "path": "/api/v1/productunits",
+      "description": "The ProductUnits of the current tenant.",
+      "permission": "Octo.ProductUnits.Read",
+      "tenancy": "tenantScoped",
+      "entity": "ProductUnit"
+    },
+    {
+      "operationId": "octoProductUnitsGet",
+      "method": "GET",
+      "path": "/api/v1/productunits/{productunitId}",
+      "description": "One ProductUnit of the current tenant.",
+      "permission": "Octo.ProductUnits.Read",
+      "tenancy": "tenantScoped",
+      "entity": "ProductUnit"
+    }
+  ],
+  "errors": [
+    {
+      "code": "Octo.Supplier.Refused",
+      "status": 409,
+      "description": "The supplier answered with an error; supplierError is its OCTO code.",
+      "arguments": [
+        "supplierError",
+        "supplierStatus"
+      ]
+    },
+    {
+      "code": "Octo.Supplier.NoAnswer",
+      "status": 409,
+      "description": "The supplier did not answer (a timeout, a dropped connection).",
+      "arguments": [
+        "supplierError",
+        "supplierStatus"
+      ]
+    },
+    {
+      "code": "Octo.Supplier.NotConfigured",
+      "status": 409,
+      "description": "A setting of the supplier connection has no value.",
+      "arguments": [
+        "supplierError",
+        "supplierStatus"
+      ]
+    }
+  ],
+  "localization": {
+    "defaultCulture": "en",
+    "resources": [
+      "i18n/en.json"
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "definitionVersion": 2,
+  "module": "Octo",
+  "entity": "Product",
+  "plural": "Products",
+  "apiPath": "products",
+  "idParam": "productId",
+  "operationPrefix": "octoProducts",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "length": 400
+    },
+    {
+      "name": "supplierId",
+      "type": "string",
+      "required": true,
+      "length": 200
+    },
+    {
+      "name": "internalName",
+      "type": "string",
+      "required": false,
+      "length": 400
+    },
+    {
+      "name": "timeZone",
+      "type": "string",
+      "required": false,
+      "length": 100
+    },
+    {
+      "name": "defaultCurrency",
+      "type": "string",
+      "required": false,
+      "length": 3
+    },
+    {
+      "name": "availabilityType",
+      "type": "string",
+      "required": false,
+      "length": 50
+    }
+  ],
+  "create": false,
+  "update": false,
+  "delete": false,
+  "deletePermission": "Delete",
+  "references": {}
+}

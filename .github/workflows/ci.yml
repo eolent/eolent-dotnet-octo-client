@@ -21,8 +21,25 @@ jobs:
         run: |
           source .harness/.cache/eolent-env.sh
           # Eolent packed from source is a new package on every machine (the package stores its files' times), so its hash never
-          # matches the lock files' one: re-evaluate the lock files here. Drop --force-evaluate once the app uses a published release.
+          # matches the lock files' one: re-evaluate the lock files here. Drop --force-evaluate and the check after it once the app
+          # uses a published release.
           dotnet restore OctoClient.slnx --force-evaluate
+          # The re-evaluation may change only the hashes of the Eolent packages: any other change to a lock file is drift and fails.
+          python3 - <<'PY'
+          import json, subprocess, sys
+          def strip(text):
+              lock = json.loads(text)
+              for framework in lock.get("dependencies", {}).values():
+                  for name, entry in framework.items():
+                      if name.startswith("Eolent."):
+                          entry.pop("contentHash", None)
+              return lock
+          files = subprocess.run(["git", "ls-files", "*packages.lock.json"], capture_output=True, text=True, check=True).stdout.split()
+          drift = [f for f in files if strip(subprocess.run(["git", "show", f"HEAD:{f}"], capture_output=True, text=True, check=True).stdout) != strip(open(f).read())]
+          if drift:
+              sys.exit("These lock files changed beyond the Eolent hashes (run dotnet restore and commit them): " + ", ".join(drift))
+          print(f"{len(files)} lock files: no change beyond the Eolent hashes.")
+          PY
           dotnet build OctoClient.slnx -warnaserror --no-restore
           dotnet format OctoClient.slnx --verify-no-changes --no-restore
           dotnet test OctoClient.slnx --no-build

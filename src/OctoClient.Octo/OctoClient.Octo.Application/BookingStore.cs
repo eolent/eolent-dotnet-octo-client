@@ -39,9 +39,6 @@ public interface IBookingStore
     /// <summary>How many rows of the current tenant pass the filter: the total of a list that was asked for it.</summary>
     Task<int> CountAsync(BookingFilter filter, CancellationToken cancellationToken);
 
-    /// <summary>The ids of the <c>Unknown</c> bookings whose next read-back is due (no time set, or at or before <paramref name="now" />), the longest due first, at most <paramref name="limit" />.</summary>
-    Task<IReadOnlyList<Guid>> ListDueForReadBackAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken);
-
     /// <summary>Starts tracking a new row; the unit of work saves it.</summary>
     void Add(Booking entity);
 }

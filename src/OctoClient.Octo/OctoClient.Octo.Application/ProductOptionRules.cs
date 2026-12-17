@@ -7,9 +7,8 @@ namespace OctoClient.Octo.Application;
 /// <param name="Name">The name.</param>
 /// <param name="SupplierId">The supplierId.</param>
 /// <param name="ProductId">The productId.</param>
-/// <param name="InternalName">The internalName.</param>
 /// <param name="IsDefault">The isDefault.</param>
-public sealed record CreateProductOption(string? Name, string SupplierId, Guid? ProductId, string? InternalName, bool? IsDefault);
+public sealed record CreateProductOption(string Name, string SupplierId, Guid? ProductId, bool? IsDefault);
 
 /// <summary>What a client sends to change one ProductOption: a JSON Merge Patch, so an absent property is left alone.</summary>
 public sealed class UpdateProductOption
@@ -23,9 +22,6 @@ public sealed class UpdateProductOption
     /// <summary>The new productId, or null to leave it alone (to clear it, send null: it is then in <see cref="Cleared"/>).</summary>
     public Guid? ProductId { get; init; }
 
-    /// <summary>The new internalName, or null to leave it alone (to clear it, send null: it is then in <see cref="Cleared"/>).</summary>
-    public string? InternalName { get; init; }
-
     /// <summary>The new isDefault, or null to leave it alone (to clear it, send null: it is then in <see cref="Cleared"/>).</summary>
     public bool? IsDefault { get; init; }
 
@@ -38,21 +34,17 @@ public sealed class UpdateProductOption
 public sealed class CreateProductOptionValidator : AbstractValidator<CreateProductOption>
 {
     /// <summary>The longest name.</summary>
-    public const int NameLength = 400;
+    public const int NameLength = 200;
 
     /// <summary>The longest supplierId.</summary>
     public const int SupplierIdLength = 200;
 
-    /// <summary>The longest internalName.</summary>
-    public const int InternalNameLength = 400;
-
     /// <summary>Creates the validator.</summary>
     public CreateProductOptionValidator()
     {
-        RuleFor(static e => e.Name).MaximumLength(NameLength);
+        RuleFor(static e => e.Name).NotEmpty().MaximumLength(NameLength);
         RuleFor(static e => e.SupplierId).NotEmpty().MaximumLength(SupplierIdLength);
         RuleFor(static e => e.ProductId).NotNull().NotEqual(Guid.Empty);
-        RuleFor(static e => e.InternalName).MaximumLength(InternalNameLength);
     }
 }
 
@@ -62,9 +54,8 @@ public sealed class UpdateProductOptionValidator : AbstractValidator<UpdateProdu
     /// <summary>Creates the validator.</summary>
     public UpdateProductOptionValidator()
     {
-        RuleFor(static e => e.Name).MaximumLength(CreateProductOptionValidator.NameLength);
+        When(static e => e.Name is not null, () => RuleFor(static e => e.Name!).NotEmpty().MaximumLength(CreateProductOptionValidator.NameLength));
         When(static e => e.SupplierId is not null, () => RuleFor(static e => e.SupplierId!).NotEmpty().MaximumLength(CreateProductOptionValidator.SupplierIdLength));
         RuleFor(static e => e.ProductId).NotEqual(Guid.Empty);
-        RuleFor(static e => e.InternalName).MaximumLength(CreateProductOptionValidator.InternalNameLength);
     }
 }

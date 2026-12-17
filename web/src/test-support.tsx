@@ -1,7 +1,7 @@
 // Helpers of the tests of the generated pages (`eolent entity add --ui`): a fake client that answers from a table and records the calls, and the providers a page needs.
 import { createAccess } from "@eolent/core";
 import { AccessProvider } from "@eolent/core/react";
-import { I18nProvider, ToastProvider, createTranslator, shellMessages } from "@eolent/shell";
+import { I18nProvider, createTranslator, shellMessages } from "@eolent/shell";
 import type { ReactNode } from "react";
 import { beforeAll } from "vitest";
 import type { AppClient } from "./client.ts";
@@ -53,7 +53,7 @@ export function stubDialogs(): void {
   });
 }
 
-/** The providers of a page: the texts of the module (English), the permissions of the caller, the toasts, and the client. */
+/** The providers of a page: the texts of the module (English), the permissions of the caller, and the client. */
 export function Providers(props: {
   readonly client: AppClient;
   readonly permissions: readonly string[];
@@ -66,10 +66,7 @@ export function Providers(props: {
       <AccessProvider
         access={createAccess({ tenantId: "00000000-0000-0000-0000-000000000000", permissions: [...props.permissions], features: {} })}
       >
-        {/* The shell mounts the toasts in the application: a page action's success and refusal show there, so the tests see them where a person does. */}
-        <ToastProvider>
-          <AppClientProvider client={props.client}>{props.children}</AppClientProvider>
-        </ToastProvider>
+        <AppClientProvider client={props.client}>{props.children}</AppClientProvider>
       </AccessProvider>
     </I18nProvider>
   );

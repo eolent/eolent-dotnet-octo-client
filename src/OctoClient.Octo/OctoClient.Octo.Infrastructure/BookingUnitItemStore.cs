@@ -22,10 +22,10 @@ public sealed class BookingUnitItemModel : IModuleModel
             entity.ToTable("octo_bookingunititems");
             entity.HasKey(static e => e.Id);
             entity.Property(static e => e.Id).ValueGeneratedNever();
-            entity.Property(static e => e.SupplierUnitId).HasMaxLength(CreateBookingUnitItemValidator.SupplierUnitIdLength);
+            entity.Property(static e => e.UnitType).HasMaxLength(CreateBookingUnitItemValidator.UnitTypeLength);
             entity.Property(static e => e.BookingId);
             entity.Property(static e => e.ProductUnitId);
-            entity.HasIndex(static e => new { e.TenantId, e.SupplierUnitId });
+            entity.HasIndex(static e => new { e.TenantId, e.UnitType });
             entity.HasIndex(static e => new { e.TenantId, e.CreatedAt });
             entity.HasIndex(static e => new { e.TenantId, e.BookingId });
             entity.HasIndex(static e => new { e.TenantId, e.ProductUnitId });
@@ -44,13 +44,6 @@ public sealed class EfBookingUnitItemStore : IBookingUnitItemStore
         ArgumentNullException.ThrowIfNull(context);
         _context = context;
     }
-
-    /// <inheritdoc />
-    public async Task<IReadOnlyList<BookingUnitItem>> ListForBookingAsync(Guid bookingId, CancellationToken cancellationToken)
-        => await _context.Set<BookingUnitItem>().AsNoTracking()
-            .Where(e => e.BookingId == bookingId)
-            .OrderBy(static e => e.CreatedAt).ThenBy(static e => e.Id)
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
     public Task<BookingUnitItem?> GetAsync(Guid id, CancellationToken cancellationToken)
@@ -73,8 +66,8 @@ public sealed class EfBookingUnitItemStore : IBookingUnitItemStore
         // The analyzers ask for a culture and for a StringComparison overload of Contains. EF Core translates neither, and the Npgsql provider does not translate ToLowerInvariant either; ToLower() becomes lower() on both sides. Test on PostgreSQL before removing this pragma.
 #pragma warning disable CA1304, CA1311, CA1862
         return await _context.Set<BookingUnitItem>().AsNoTracking()
-            .Where(e => e.SupplierUnitId != null && e.SupplierUnitId.ToLower().Contains(needle))
-            .OrderBy(static e => e.SupplierUnitId).ThenBy(static e => e.Id)
+            .Where(e => e.UnitType != null && e.UnitType.ToLower().Contains(needle))
+            .OrderBy(static e => e.UnitType).ThenBy(static e => e.Id)
             .Take(limit)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 #pragma warning restore CA1304, CA1311, CA1862

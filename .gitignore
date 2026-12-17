@@ -9,5 +9,6 @@ artifacts/
 deploy/.env
 deploy/backups/
 deploy/key-backups/
-dev/.run/
-.harness/
+
+# Development: the dev scripts keep their state here (the administrator password, the host log and pid).
+.dev/

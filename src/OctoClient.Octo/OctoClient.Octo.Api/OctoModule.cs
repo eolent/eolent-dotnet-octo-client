@@ -37,26 +37,11 @@ public sealed class OctoModule : EolentModule
         services.TryAddScoped<IProductUnitStore, EfProductUnitStore>();
         services.TryAddScoped<ProductUnitService>();
         services.TryAddScoped<IProductUnitLookup>(static provider => provider.GetRequiredService<ProductUnitService>());
-        // The supplier connection: settings read per request, the mirror and its sync.
-        services.TryAddScoped<ISupplierSettings, SupplierSettings>();
-        services.TryAddScoped<IProductMirrorStore, EfProductMirrorStore>();
-        services.TryAddScoped<ProductSyncService>();
-        services.TryAddScoped<IAvailabilityMirrorStore, EfAvailabilityMirrorStore>();
-        services.TryAddScoped<AvailabilityRefreshService>();
-
-        // Retries stay at the kernel's default, which repeats only GET, HEAD and OPTIONS: a POST (POST /bookings) is never repeated automatically.
-        services.AddEolentHttpClient<ISupplierClient, SupplierClient>(SupplierClient.Name, static o =>
-        {
-            o.BaseAddressSetting = SupplierClient.BaseAddressSetting;
-            o.Authentication = OutgoingAuthentication.Bearer(SupplierClient.ApiKeySetting);
-        });
-        services.AddEolentJob<ProductsSyncJob>(ProductsSyncJob.Name);
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IModuleModel, AvailabilitySlotModel>());
         services.TryAddScoped<IAvailabilitySlotStore, EfAvailabilitySlotStore>();
         services.TryAddScoped<AvailabilitySlotService>();
         services.TryAddScoped<IAvailabilitySlotLookup>(static provider => provider.GetRequiredService<AvailabilitySlotService>());
-        services.AddEolentJob<AvailabilityRefreshJob>(AvailabilityRefreshJob.Name);
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IModuleModel, BookingModel>());
         services.TryAddScoped<IBookingStore, EfBookingStore>();
@@ -67,7 +52,30 @@ public sealed class OctoModule : EolentModule
         services.TryAddScoped<IBookingUnitItemStore, EfBookingUnitItemStore>();
         services.TryAddScoped<BookingUnitItemService>();
         services.TryAddScoped<IBookingUnitItemLookup>(static provider => provider.GetRequiredService<BookingUnitItemService>());
-        services.TryAddScoped<BookingActionService>();
+        services.AddEolentHttpClient<ISupplierClient, SupplierClient>(SupplierClient.Name, static o =>
+        {
+            o.BaseAddressSetting = SupplierClient.BaseAddressSetting;
+            o.Authentication = OutgoingAuthentication.Bearer(SupplierClient.ApiKeySetting);
+            // OCTO wants Octo-Capabilities on every request, empty when none are asked for; Octo-Env: test while the test mode is on (both read per request).
+            o.OptionalHeaderSettings["Octo-Capabilities"] = OctoSettings.Capabilities;
+            o.ConditionalHeaders.Add(new ConditionalHeader("Octo-Env", "test", OctoSettings.TestMode));
+            o.Headers["Accept"] = "application/json";
+        });
+
+        // The mirror's bulk store and the use cases that call the supplier.
+        services.TryAddScoped<IOctoMirrorStore, EfOctoMirrorStore>();
+        services.TryAddScoped<ProductSync>();
+        services.TryAddScoped<AvailabilityRefresh>();
+        services.TryAddScoped<BookingWorkflow>();
+        services.TryAddScoped<ProductOptionRefreshAvailabilityAction>();
+        services.TryAddScoped<BookingReserveAction>();
+        services.TryAddScoped<BookingExtendAction>();
+        services.TryAddScoped<BookingReadBackAction>();
+        services.TryAddScoped<BookingMarkFailedAction>();
+        services.TryAddScoped<BookingConfirmAction>();
+        services.TryAddScoped<BookingCancelAction>();
+        services.AddEolentJob<ProductsSyncJob>(ProductsSyncJob.Name);
+        services.AddEolentJob<AvailabilityRefreshJob>(AvailabilityRefreshJob.Name);
         services.AddEolentJob<BookingsReadBackJob>(BookingsReadBackJob.Name);
     }
 }

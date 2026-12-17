@@ -15,7 +15,7 @@ using OctoClient.Octo.Domain;
 namespace OctoClient.Octo.Api;
 
 /// <summary>A BookingUnitItem as the API shows it: <c>id</c>, <c>createdAt</c> and <c>updatedAt</c> are on every persisted resource (spec/api-conventions.md section 4); <c>version</c> is the concurrency token.</summary>
-public sealed record BookingUnitItemResponse(Guid Id, string? SupplierUnitId, Guid BookingId, Guid ProductUnitId, string Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+public sealed record BookingUnitItemResponse(Guid Id, string? UnitType, Guid BookingId, Guid ProductUnitId, string Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
 
 /// <summary>The envelope of a list (spec/api-conventions.md section 5).</summary>
 public sealed record BookingUnitItemListResponse(IReadOnlyList<BookingUnitItemResponse> Items, string? NextCursor, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TotalCount = null);
@@ -64,13 +64,12 @@ public static class BookingUnitItemEndpoints
         return endpoints;
     }
 
-    private static BookingUnitItemResponse Show(BookingUnitItem entity) => new(entity.Id, entity.SupplierUnitId, entity.BookingId, entity.ProductUnitId, entity.Version, entity.CreatedAt, entity.UpdatedAt);
+    private static BookingUnitItemResponse Show(BookingUnitItem entity) => new(entity.Id, entity.UnitType, entity.BookingId, entity.ProductUnitId, entity.Version, entity.CreatedAt, entity.UpdatedAt);
 
     private static async Task<IResult> CreateAsync(HttpContext context, BookingUnitItemService service)
     {
-        // A body that is not JSON is a Malformed validation error (the problem-details middleware); a body that is JSON but not valid is the validator's.
-        var request = await context.Request.ReadFromJsonAsync<CreateBookingUnitItem>(context.RequestAborted).ConfigureAwait(false)
-            ?? throw new EolentValidationException([new ValidationItem("Eolent.Validation.Malformed")]);
+        // An empty body, null or a body that is not JSON is a Malformed validation error (JsonBody); a body that is JSON but not valid is the validator's.
+        var request = await context.Request.ReadJsonBodyAsync<CreateBookingUnitItem>(context.RequestAborted).ConfigureAwait(false);
         var entity = await service.CreateAsync(request, context.RequestAborted).ConfigureAwait(false);
         context.Response.SetETag(entity);
         return Results.Created($"/api/v1/bookingunititems/{entity.Id}", Show(entity));
@@ -118,7 +117,7 @@ public static class BookingUnitItemEndpoints
                 throw new EolentValidationException([ValidationItem.InvalidParameter("cursor")]);
             }
 
-            // A search has no total and its own order (by SupplierUnitId): asking for either is refused, not ignored.
+            // A search has no total and its own order (by UnitType): asking for either is refused, not ignored.
             if (request.IncludeTotal)
             {
                 throw new EolentValidationException([ValidationItem.InvalidParameter("includeTotal")]);

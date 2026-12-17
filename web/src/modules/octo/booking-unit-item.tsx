@@ -30,8 +30,8 @@ type CreateBody = operations["octoBookingUnitItemsCreate"]["requestBody"]["conte
 const removePermission = "Octo.BookingUnitItems.Delete";
 
 /** How the text of each field becomes the value of the request body. */
-// The supplier's unit id is copied from the unit by the backend: the create takes the booking and the unit only.
 const converters = {
+  unitType: asText,
   bookingId: asText,
   productUnitId: asText,
 } satisfies Record<string, Converter>;
@@ -42,7 +42,7 @@ function useBookingUnitItemSpecs(): readonly FieldSpec[] {
   const readsBookings = usePermission("Octo.Bookings.Read");
   const readsProductUnits = usePermission("Octo.ProductUnits.Read");
   return [
-    { name: "supplierUnitId", label: t("octo.bookingUnitItem.field.supplierUnitId"), maxLength: 200 },
+    { name: "unitType", label: t("octo.bookingUnitItem.field.unitType"), maxLength: 50 },
     { name: "bookingId", label: t("octo.bookingUnitItem.field.bookingId"), required: true, format: "guid",
       labelField: "bookingIdName",
       ...(readsBookings ? ({ display: "record", recordBase: "/bookings" } as const) : {}),
@@ -90,8 +90,8 @@ export function BookingUnitItemPage(): ReactNode {
     (open: (id: string) => void) =>
       declaredColumns<BookingUnitItemRow>(declared, [
         {
-          id: "supplierUnitId",
-          header: t("octo.bookingUnitItem.field.supplierUnitId"),
+          id: "unitType",
+          header: t("octo.bookingUnitItem.field.unitType"),
           hideable: false,
           filter: { kind: "text" },
           cell: (bookingUnitItem) => (
@@ -104,7 +104,7 @@ export function BookingUnitItemPage(): ReactNode {
                 open(bookingUnitItem.id);
               }}
             >
-              {textOf(bookingUnitItem.supplierUnitId)}
+              {textOf(bookingUnitItem.unitType)}
             </RecordLink>
           ),
         },
@@ -208,7 +208,7 @@ export function BookingUnitItemPage(): ReactNode {
 function NewBookingUnitItem(props: { readonly onCreated: (id: string) => void; readonly onCancel: () => void }): ReactNode {
   const t = useT();
   const client = useAppClient();
-  const specs = useBookingUnitItemSpecs().filter((spec) => spec.name in converters);
+  const specs = useBookingUnitItemSpecs();
   const change = useChange();
   const validation = useValidation(specs);
   const [values, setValues] = useState<Values>({});
@@ -285,13 +285,13 @@ function BookingUnitItemDetail(props: { readonly id: string; readonly onChanged:
           !readsProductUnits || textOf(bookingUnitItem.productUnitId) === ""
             ? undefined
             : client.get("/api/v1/productunits/{productunitId}", { path: { productunitId: textOf(bookingUnitItem.productUnitId) }, signal }).then(
-                (found) => textOf(found.supplierId),
+                (found) => textOf(found.name),
                 () => undefined,
               ),
         ]);
         return { ...bookingUnitItem, bookingIdName, productUnitIdName };
       }}
-      title={(bookingUnitItem) => textOf(bookingUnitItem.supplierUnitId)}
+      title={(bookingUnitItem) => textOf(bookingUnitItem.unitType)}
       fields={useBookingUnitItemSpecs()}
       remove={{
         id: "remove",

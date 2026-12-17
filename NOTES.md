@@ -1,103 +1,76 @@
 # NOTES
 
-A short log, newest last: deviations from the brief's "What is decided", design choices a reader would not guess, and what is left.
+A short log of stage OC6 (the whole client from an empty folder), oldest first: deviations from "What is decided", design choices a reader would not guess, and what is left.
 
-## Stage OC2: application, connection, products mirror
+## Process
 
-### Choices
+- At the very start I ran `oracle --help` to see its options. It has no help, so it ran a real (recorded) oracle run that failed at startup (no `dev/up.sh` yet), and I printed the text of the `bin/oracle` wrapper script while checking why. I did not read the suites, the fake supplier's source, or any other OCTO client. After that I worked only from the failures the oracle printed.
+- I made the application with `new_application` (`auth own`, `tenancy single`, `web true`), then `add_module`, `add_entity` ×5, `add_client`, `add_action` ×7, `add_job` ×3 and `add_migration`. Everything after that is hand edits of the generated files, plus the files listed below.
 
-- **Sign-in: `--auth own`.** The application issues and checks its own tokens, so `dev/token.sh` can mint a token with the host's `--mint-token` (Development only) without running an identity provider. The template's `OwnGrantStore` grants nothing; it now makes the accounts listed in `Accounts:Administrators` tenant administrators (every tenant permission, settings included). Only `appsettings.Development.json` lists one, the development operator `0d0c7c4e-…7d01` that `dev/token.sh` uses. An account id is not a secret. There is no login or account table yet; a deployment lists its operators through `Accounts__Administrators__0`.
-- **Product `name`** comes from OCTO `internalName`, because core OCTO has no `title` (that needs `octo/content`). The product also keeps `internalName` and `availabilityType`; options keep `internalName` and `isDefault`; units keep `internalName`, `type` and `reference`.
-- **Matching.** A product is matched on the supplier's id. An option is matched on (product, supplier id) and a unit on (option, supplier id), because the supplier reuses `DEFAULT` and `ADULT` across products. Unique indexes enforce this: `(tenant, supplierId)`, `(tenant, productId, supplierId)` and `(tenant, productOptionId, supplierId)`.
-- **Counts.** `added` and `removed` count products. `updated` counts existing products where something changed: the product's own fields, or any of its options or units (added, changed or removed). A sync where nothing changed answers `0/0/0`.
-- **The sync** (`ProductSyncService`) reads every page from the supplier before touching the database. It then applies the whole difference in one serialisable unit of work (`ExecuteSerializableAsync`) with one commit. A failed call writes nothing. A list that repeats an id, or has an id that is empty or longer than 200 characters, is refused the same way (409) before anything is written.
-- **Errors.** A failed call is a `SupplierCallException` with one of three kinds: `Refused` (an error status or a body that is not OCTO), `NoAnswer` (a timeout, a dropped connection, an open circuit) or `NotConfigured` (no key, or an address that is not allowed). The endpoint answers `409` with code `Octo.Supplier.Refused`, `Octo.Supplier.NoAnswer` or `Octo.Supplier.NotConfigured`. The supplier's code (`error/errorCode`, for example `FORBIDDEN/CONNECTION_NOT_FOUND`) is in `detail` and in the extension `supplierError`. The codes are declared in `module.json` (`errors`) with messages in `i18n/en.json`.
-- **Headers.** The kernel adds `Authorization: Bearer <Octo.Supplier.ApiKey>`, only toward the base address. The client's own code adds `Octo-Capabilities` from `Octo.Supplier.Capabilities` (default `octo/pricing`) and `Octo-Env: test` while `Octo.Supplier.TestMode` is true (default true). It does not use the kernel's `HeaderSettings` because that option cannot send an empty value, which OCTO allows, and cannot send a header that depends on a boolean.
-- **Settings added:** `Octo.Supplier.Capabilities` (string), `Octo.Supplier.TestMode` (boolean), `Octo.Availability.Days` (integer, default 14; read by `SupplierSettings`, used from OC3). All are tenant scope.
-- **Retries.** The kernel's default stays in place: 2 retries, for GET/HEAD/OPTIONS only. So `POST /bookings` (OC4) is never repeated unless a request is marked `SetRetryable`, which this module will not do for it.
-- **The job** `Octo.Products.Sync` (hourly, `0 * * * *`, UTC) calls the same service. A failure throws, the jobs module records the run as failed with the error code, and the mirror is untouched. The host now has the jobs module (`Eolent.Jobs`, listed in `THIRD-PARTY.md`).
-- **dev scripts.** `dev/up.sh` uses its own container (`octoclient-dev-db`) on port `55433`, because another application's database holds 5432 on this machine. Every `up.sh` starts from a fresh database: it runs `down.sh` first. The host runs in Development on `http://localhost:8000`. Logs and the pid are in `dev/.run/` (ignored by git). The scripts `cd` to the physical path (`pwd -P`), because a build started through `/var/...` instead of `/private/var/...` failed with missing reference assemblies.
+## Deviations from "What is decided"
 
-### Deviations
+1. **The web project was made with the application**, not added in a later stage: OC6 builds every stage in one run, and `--ui` on each entity needs `web/` to exist.
+2. **Setting names.** The brief names three settings without giving full names. They are `Octo.Supplier.Capabilities` (string, default empty), `Octo.TestMode` (boolean, default true) and `Octo.AvailabilityDays` (integer, default 14), beside `Octo.Supplier.BaseAddress` and the secret `Octo.Supplier.ApiKey` that `add_client` made. All are tenant-scoped and read for each request.
+3. **Which actions each state allows** (the brief fixes only `Unknown` and the examples):
 
-- **Pagination cursor sent twice.** Ventrata's pagination page says to send the `Octo-Next-Page` value back as `page`. The fake supplier ignores `page` and reads `cursor` (with `page` alone it serves page one again, forever). The client therefore sends the same opaque value as both `page` and `cursor` (`SupplierClient.CursorQuery`). Both kinds of supplier then read the right page, and an extra query parameter should be harmless to a real supplier. A guard stops after 1000 pages (`TOO_MANY_PAGES`, a 409).
+   | State | Allowed actions |
+   | --- | --- |
+   | Draft | reserve |
+   | OnHold | confirm, cancel, extend, read-back |
+   | Confirmed | cancel, read-back |
+   | Cancelled, Expired | read-back |
+   | Failed | none |
+   | Unknown | read-back, mark-failed |
 
-### Left
+   `mark-failed` is only for `Unknown`. Anything else answers `409 Octo.Bookings.ActionNotAllowed` without calling the supplier.
+4. **The booking is committed in `Unknown` before each call to the supplier.** Then the call runs with no transaction open, and then the outcome is committed:
+   - the supplier's answer is copied;
+   - a refusal restores the earlier state and records `lastError` (409);
+   - no answer leaves the booking in `Unknown` (200).
 
-- The official `products.hurl` fails at line 18 on hurl 8.1.0 for a reason in the suite, not the application (FINDINGS.md, item 1). A copy with only the hurl-incompatible filters rewritten (`nth 0` removed, `includes` replaced by `==` on one-match filters, and the two header-log checks verified by hand from `/__fake/log` instead) passes all 14 requests against this application. `products-failures.hurl` passes unchanged.
-- No sync error is kept outside the jobs module's run record and the log. A sync started through the API answers the 409 and logs a warning without the key.
-- Availability, bookings and screens come in OC3 to OC5.
+   So a process that dies during a call leaves the booking honestly in `Unknown`. Two concurrent actions on one booking also cannot both call the supplier: the second loses the version race and gets `412` (the kernel's `ConcurrencyConflictException`), not `409`.
+5. **A read-back that gets no answer moves the booking to `Unknown` from any state.** That is the literal rule ("when a call gets no answer, the booking goes to Unknown"), even though a `GET` has no side effect.
+6. **Kinds of failure.** "No answer" includes an answer that is not in OCTO's shape (a `200` with a body that cannot be read): what the supplier did is not known. A call that was never sent (circuit open, a setting missing) is treated like a refusal: `409` and no change of state.
+7. **"The supplier has no booking with that uuid"** is `404`, or `400` with `error: INVALID_BOOKING_UUID`.
+8. **Product name.** A product's `name` is OCTO's `internalName`, then `title` (from the content capability), then `reference`, then the id. Options and units work the same way.
+9. **`updated` in the sync answer** counts the products in which anything changed: their fields, options or units. A second sync with nothing new answers `updated: 0`.
+10. **Where a failed sync is recorded.** The caller gets the `409`, and the scheduled job's run fails with the message, which the jobs module keeps (`GET /api/v1/job-runs`). There is no separate "last sync" record.
+11. **The scheduled read-back** runs every minute and picks only the bookings in `Unknown` whose `nextReadBackAt` is due. The delay is 1, 2, 4 … minutes, at most 6 hours. A refusal during the job is recorded in `lastError` and does not fail the run.
+12. **`BookingUnitItem` has a `unitType` text field.** The generator refuses an entity without a string field. The service fills it from the unit, so what the client sends is ignored. Unit items can also be deleted (`--delete`), only while the booking is a draft. Only units of the slot's option are accepted.
+13. **Bodies are optional for `cancel` and `refresh-availability`.** No body at all means "nothing given"; the generated endpoints refuse an empty body, so I edited them.
 
-## Stage OC3: the availability mirror
+## Design choices a reader would not guess
 
-### Choices
+- **Bulk reads go through `IOctoMirrorStore`**, beside the generated per-entity stores: all products, the options of many products, the slots of a window, the due bookings. The sync reads every page of `GET /products` first and only then changes the mirror, in one commit. A failure on page 3 therefore changes nothing.
+- **A refresh keeps slots by their availability id.** It updates the slots that stay, adds new ones and removes the ones the supplier no longer sends in the window. A slot that stays keeps its row, so the bookings that name it keep their reference.
+- **The Application layer never sees the kernel's HTTP types.** The Infrastructure client turns `OutgoingCallException` and OCTO error bodies into `SupplierCallException`, which has three kinds: `NotSent`, `NoAnswer` and `Refused`. Only OCTO's `error` and `errorMessage` are kept, never the rest of the body.
+- **The headers are set in the client's registration** (`OctoModule`): `Octo-Capabilities` (sent empty when the setting is empty) and `Octo-Env: test` (a conditional header tied to `Octo.TestMode`). I checked against a local recorder that a base address with a path keeps it: `https://…/octo` becomes `GET /octo/products?limit=100`.
+- **Login** (`src/OctoClient.Host/Login.cs`, `POST /api/v1/login`). The accounts come from configuration (`Accounts:Logins`):
+  - a deployment gives a PBKDF2 hash (`pbkdf2-sha256$iterations$salt$hash`);
+  - in Development only, a plain `Password` is accepted;
+  - the dev scripts set it through environment variables.
 
-- **`AvailabilitySlot`** (made with `add_entity`, `noCreate`/`noUpdate`): `supplierId` (the availability id, kept as the supplier sends it), `productOptionId`, `localDate`, `localDateTimeStart`, `localDateTimeEnd`, `allDay`, `available`, `status`, `vacancies`, `capacity`. `localDateTimeStart`/`End` are **strings, exactly as the supplier sends them**, with the local offset. A `datetime` field would turn them into UTC and lose the local time a person books. `localDate` (the date part of the start) is ours: it is what the window replaces by. `status` is free text, not a fixed list, so a status OCTO adds later does not break the refresh. `vacancies` and `capacity` are null when the supplier sends none (FREESALE).
-- **Indexes** (changed by hand from the generated ones): unique `(tenant, productOptionId, supplierId)`, because an availability id is a local date-time and repeats across options; and `(tenant, productOptionId, localDate)` for the window.
-- **The window** is the product's today in the product's time zone (`TimeZoneInfo`, IANA ids), plus the `days - 1` days after it. UTC is used when the product has no time zone or one the machine does not know. `days` must be between 1 and 366 (a 400 otherwise). Without a body or without `days`, the window comes from the setting `Octo.Availability.Days`.
-- **The refresh is a replace, matched on the availability id.** A slot the supplier still answers keeps its row and id, with its fields updated. A new one is added, and one no longer answered inside the window is removed. Slots outside the window (yesterday's, or past the window) are left alone. A slot the supplier answers outside the asked window is not kept, so `slots` counts the slots in the window. I kept stable ids so that bookings (OC4) can keep `availabilitySlotId` across refreshes.
-- **The order of a refresh**: read the option and its product, then call the supplier with no transaction open, then validate the answer (a repeated id, a start without a `YYYY-MM-DD` date, or an id too long for the column is a 409 `INVALID_RESPONSE`/`DUPLICATE_ID`), and only then apply the difference in one serialisable unit of work. A failed call writes nothing, so the slots stay as they were.
-- **The supplier call** is `POST /availability` with `productId`, `optionId`, `localDateStart` and `localDateEnd`. It is marked `SetRetryable`: OCTO documents it as a query, so it may be repeated after a transient failure like a GET. `POST /bookings` will not be marked.
-- **Permission** `Octo.AvailabilitySlots.Refresh` for the action `octoProductOptionsRefreshAvailability`. The path parameter is `{productoptionId}`, like the generated routes of the option.
-- **The job** `Octo.Availability.Refresh` (`*/15 * * * *`, UTC, per tenant) refreshes every option with the window of the setting, one option after the other. An option that fails keeps its slots and does not stop the others. If any option fails, the run throws the first failure at the end, so the jobs module records the run as failed. An option that the product sync removed meanwhile (404) is skipped.
-- **The product sync now also removes the slots of the options it removes** (`IProductMirrorStore.RemoveSlotsAsync`), in the same commit. A slot never outlives its option.
+  The administrator is `11111111-1111-4111-8111-111111111111`, which `appsettings.Development.json` lists in `Accounts:Administrators`.
+- **Dev scripts** (`dev/`):
+  - `up.sh` starts PostgreSQL in a container named `octoclient-dev-db` on `127.0.0.1:55432` (`DB_PORT` changes it), applies the migrations (`--migrate`), starts the host on `http://localhost:8000` and, when `web/node_modules` exists, the web dev server on `http://localhost:5173` (`NO_WEB=1` skips it).
+  - **The web sign-in is `admin@octoclient.local`, with the development password that `up.sh` makes once into `.dev/admin-password` (git-ignored) and prints on the last line of its output.**
+  - `token.sh` signs in with that password and prints the token.
+  - `down.sh` stops everything and removes the container with its data, so every `up.sh` is a fresh deployment.
+  - `connect.sh [base]` points the running host at a supplier (by default the fake one on 8099), with the key taken from `SUPPLIER_KEY`.
+  - All state stays in `.dev/`.
+- **For a person opening the pages:** run `fake-supplier --port 8099`, then `dev/up.sh`, then `SUPPLIER_KEY=fake-key dev/connect.sh`. Sign in at `http://localhost:5173`, open **Products → Sync from the supplier**, open a product option for its availability (**Refresh availability**, then **Book** on a slot), and finally **Bookings** for reserve, confirm, cancel, extend, read back and mark failed.
+- **Web screens.** They are the generated `ListPage` and `RecordSection` screens, extended:
+  - The products list has the sync action.
+  - A product's page lists its options with each option's units.
+  - An option's page has the availability section, with the refresh button and **Book** on each slot that can be booked. **Book** creates the draft and one unit item per person.
+  - The booking page shows the state as a badge, the supplier's fields and `lastError`, and offers only the actions of its state. Their table, `booking-actions.ts`, mirrors `BookingStateMachine`. Confirm is a small form, because it needs the contact. A `409` shows the supplier's code: in the action's problem toast, in the confirm form, and afterwards in `lastError`.
+- **Tests.**
+  - .NET: 207 in all. They include `BookingWorkflowTests` (the state table, the supplier status mapping, the growing delay, and the rule of `Unknown`: no answer leads to `Unknown`, nothing but read-back and mark-failed works in `Unknown`, `POST /bookings` is never sent twice, the three outcomes of a read-back, refusals keep the state, the commit happens before the call), plus `MirrorTests`, `SupplierClientTests` against recorded OCTO answers, and `BookingUnitItemRulesTests`.
+  - Web: 76 in all; `octo-pages.test.tsx` covers the three pages and the actions offered in each of the seven states.
 
-### Left
+## What is left
 
-- The job refreshes options one after the other, with one supplier call each. With many options a run is as long as the sum of the calls. `POST /availability/batch` would cut this, but the fake supplier and the suites do not use it.
-- Bookings (OC4) will refer to a slot. A refresh that removes a slot a booking refers to is not yet handled (the booking keeps the supplier's availability id).
-
-## Stage OC4: bookings
-
-### Choices
-
-- **Entities** (made with `add_entity`): `Booking` (`noUpdate`) and `BookingUnitItem` (`noUpdate`, with `delete`). The generated create took every field, the status included. It now takes only `{ availabilitySlotId, resellerReference }`. The generated `UpdateAsync`/`UpdateBooking` (and the same for unit items) are removed, so only the state machine moves `status`.
-- **A draft is a snapshot.** At create, the booking copies the supplier's product, option and availability ids (`supplierProductId`, `supplierOptionId`, `availabilityId`) and our `productOptionId` from the slot. A unit item copies the unit's `supplierUnitId`. A refresh that later removes the slot therefore does not break a draft or a hold. `uuid` comes from `IIdGenerator` (a UUIDv7) when the draft is made, and is never changed. It is unique per tenant.
-- **Unit items** are added or removed only while the booking is a `Draft` (409 `Octo.Booking.NotAllowed` otherwise). The unit must belong to the booking's option (400 at `/productUnitId`). A draft without unit items is not reserved (409 `Octo.Booking.NoUnitItems`, no call).
-- **The state machine** is `BookingStateMachine` (Domain). It allows: `reserve` from `Draft`; `confirm` and `extend` from `OnHold`; `cancel` from `OnHold` or `Confirmed`; `mark-failed` from `Unknown`; and `read-back` from every state, because a GET changes nothing at the supplier and a person may want to check a `Failed` or `Draft` booking. An action the state does not allow is a 409 `Octo.Booking.NotAllowed` and calls nobody. The supplier's status maps to ours as follows: `ON_HOLD` → OnHold; `CONFIRMED`/`PENDING`/`REDEEMED`/`NO_SHOW` → Confirmed; `CANCELLED`/`REJECTED`/`REBOOKED` → Cancelled; `EXPIRED` → Expired. Any other status keeps our state. Cancelling a hold that the supplier answers `EXPIRED` therefore ends `Expired`, because the supplier's answer wins.
-- **Unknown is written before the call, not after.** An action that changes the booking at the supplier (reserve, confirm, cancel, extend) runs in three steps: (1) commit the booking as `Unknown`, with `nextReadBackAt` two minutes ahead; (2) call the supplier, with no transaction open; (3) commit the outcome. An answer copies the supplier's state. A refusal, or a connection that is not configured, puts the previous state back, writes `lastError` and answers 409. No answer keeps `Unknown`, schedules a read-back and answers 200. As a result, a process that stops during the call leaves the booking `Unknown` (which is the truth), and a second, concurrent action on the same booking is refused instead of sending a second `POST /bookings`. The cost is two commits per action.
-- **A lost race on the outcome.** Only `read-back` and `mark-failed` can change a booking while its call is under way. If one does, the outcome commit loses the version race, and the action answers 409 `Octo.Booking.Changed`. The booking stays as the other writer left it: still `Unknown` (the job resolves it), the supplier's state, or `Failed`. I did not use the kernel's `ConflictRetry`, because it lives in `Eolent.Kernel.Data`, which the Application layer may not reference.
-- **"The supplier has no booking with that uuid"** means a refusal with `INVALID_BOOKING_UUID` (what OCTO documents, and what the fake answers, with a 400), or any 404. A read-back that gets this answer for an `Unknown` (or `Draft`) booking clears the supplier's fields and makes it a `Draft` again, with the same uuid. For any other state it is a 409 that keeps the state. Any other read-back failure keeps the state, writes `lastError` and answers 409 (`Octo.Supplier.NoAnswer` or `Refused`). For an `Unknown` booking it also schedules the next read-back.
-- **`lastError`** is `<supplier code>: <message>`, for example `UNPROCESSABLE_ENTITY: …` or `NO_ANSWER: The supplier did not answer (HttpRequestException).`. It never holds a header or the key. A later success clears it.
-- **Retries.** `POST /bookings`, `/confirm`, `/cancel` and `/extend` are not marked `SetRetryable`, so the kernel never repeats them. `GET /bookings/{uuid}` is retried like every GET.
-- **The job** `Octo.Bookings.ReadBack` runs every minute (`* * * * *`, UTC, per tenant). Each run reads back at most 50 due `Unknown` bookings, those with `nextReadBackAt` ≤ now. The growing delay is per booking: 1 minute after the lost answer, then 2, 4, 8 … minutes after each failed read-back, at most 6 hours (`BookingStateMachine.ReadBackDelay`). A run with a failure throws the first failure at the end, so the jobs module records the run as failed; the other bookings still go on.
-- **Permissions:** `Octo.Bookings.Reserve`, `.Confirm`, `.Cancel`, `.Extend`, `.ReadBack` and `.MarkFailed`, one per action, beside the generated `.Read` and `.Create`.
-- **Tests:** `BookingActionServiceTests` covers the state machine table, the status mapping, the rule of `Unknown` (it is committed before the call, a lost answer gives 200 `Unknown`, every action but read-back and mark-failed is refused, one `POST /bookings` only, read-back to the supplier's state or back to `Draft`, the growing delay), refusals, mark-failed, the lost race and the job. `BookingServiceTests` covers the draft and its unit items. `BookingApiTests` covers a 409 and the six permissions over HTTP. The shared doubles are in `BookingTestDoubles.cs`.
-
-### Deviations
-
-- `read-back` is allowed in every state, not only in `Unknown` (the brief only requires it there). Reason: a GET is harmless, and it is how a person recovers a booking that a lost race or a hasty `mark-failed` left wrong.
-- The generated create and update of `Booking` and `BookingUnitItem` were narrowed by hand (see above). The brief says "create (a draft)", and a create that took `status` would bypass the state machine.
-
-### Left
-
-- Pricing, the contact's other fields, the supplier's unit item uuids and vouchers/tickets are not stored.
-- `utcExpiresAt` is not acted on locally: a hold that expired at the supplier is learnt by a refused `confirm` (409, state kept) or by a read-back, as the suite expects. There is no job that reads back expired holds.
-- Screens come in OC5.
-- Earlier "Left" items: in this stage's harness `products.hurl` passes unchanged, so the OC2 hurl note no longer applies to the oracle run. A refresh that removes a slot a booking refers to (OC3) is handled by the draft's snapshot of the supplier ids.
-
-## Stage OC5: the screens
-
-### Choices
-
-- **The web project** is `add_web_project` (password sign-in over the host's own tokens). Its dev server proxies `/api` to `http://localhost:8000`, the host of `dev/up.sh` (the template said 5000; `EOLENT_API_URL` still overrides it). `web/eolent-web.json` says 8000 too.
-- **The login** (`POST /api/v1/login`, `src/OctoClient.Host/OwnLogin.cs`) is in the host, not in the Octo module: accounts are an application concern and there is no account table. Accounts come from configuration, `Accounts:Logins` (`Id`, `Email`, `Name`, `PasswordHash`), next to `Accounts:Administrators`, which still decides the grants. The hash is PBKDF2-SHA256 (210,000 iterations, 16-byte salt) from the BCL, so no new package. The comparison runs in constant time, and an unknown e-mail costs the same time as a wrong password. Any mismatch is the same 401. The token lasts 8 hours. The endpoint is anonymous and left out of the API description; it is not a module operation, so it is not in `module.json`. There is no lockout or rate limit yet (see "Left").
-- **The development password.** `dev/up.sh` makes a random password once (`openssl rand -hex 12`) into `dev/.run/admin-password` (mode 600, ignored by git) and hashes it with the host's `--hash-password` command. It passes the account to the host only through the environment of the host process: `Accounts__Logins__0__*`, with the id that `dev/token.sh` uses and the e-mail `admin@octoclient.test`. **Where it is said:** the last line of `dev/up.sh`'s output, `Web sign-in (cd web && npm run dev, http://localhost:5173): admin@octoclient.test with the password in dev/.run/admin-password: <password>`. Delete the file for a new password. Nothing of it is in a committed file.
-- **The access endpoint** `GET /api/v1/me/access` is `app.MapEolentAccess("octo")` in the host and in the module's manifest test. Its operation (`octoMeAccessGet`) is in `module.json`.
-- **The screens came from the generator, then were edited.** The entities existed without `--ui`, so I ran `eolent-web screens --definition src/OctoClient.Octo/entities/<Entity>.json` (the npm package's command; no MCP tool offers it) for the six entities, parents first. Then I changed by hand:
-  - **Products** (`product.tsx`, `product-product-options.tsx`): a read-only list (no create, no edit). *Sync now* (permission `Octo.Products.Sync`) puts the counts in the page's description, reloads the list, and shows a refusal as a problem toast. The product's page shows its options, and in each option's row its units (`type · internalName`).
-  - **Availability** (`product-option-availability-slots.tsx`, on the option's page; the menu entry "Availability" opens the options): the option's slots from today on, in start order, with status, vacancies and capacity. *Refresh availability* takes an optional number of days (empty: the setting) and shows `n slots in the window` and any refusal inline. *Book* is shown on each slot that has room (`available`, or the status when the flag is missing). It opens a dialog with a count per unit of the option and the reseller reference. It creates the draft (one `Idempotency-Key`), then one unit item per person (keys derived from it), and links to the booking. The section reads **all** of the option's slots (pages of 100, at most 20) and sorts on the client, because the generated list sorts by `createdAt` only and adding a sort means new cursor positions in the store. The window is small, so this is cheap. "Today" is the reader's calendar date, not the product's time zone.
-  - **Bookings** (`booking.tsx`, `booking-actions.ts`): the list names a booking by its reseller reference, else its uuid. The create form sends only `{ availabilitySlotId, resellerReference }`. The record is read-only, with the status as the header badge. Its actions are the kit's `RecordAction`s, each behind its permission and shown only in the states `booking-actions.ts` allows (a copy of `BookingStateMachine.Allows`): reserve, extend, cancel (asks first, `reason: null`), read back, and mark failed (asks first). **Confirm** needs the contact's name and e-mail, which a `RecordAction` cannot ask for. It is therefore a related part of the record, a small form shown only while the booking is `OnHold`. A refused action shows the problem (title and the supplier's code in the detail) as a toast, and the confirm form shows it inline. The record is then read again so that `lastError` appears. A booking in `Unknown` is read again every 10 s (the section's `moving`), because the read-back job may move it. Unit items can be added or removed only while the booking is a `Draft`, choosing from the units of the booking's option (`booking-booking-unit-items.tsx`).
-  - Units and unit items are no longer in the menu or in "+ Create", because they are shown under their option and booking; their routes stay for links. The standalone unit-item create no longer sends `supplierUnitId`.
-- **Tests.** Web (`npm test`, 71): `product.test.tsx` covers the list, read-only, options with units, sync with counts, and a refused sync. `product-option-availability-slots.test.tsx` covers the window and order, bookable slots, refresh with and without days, a refused refresh, Book creating a draft with its unit items, and nothing sent without people. `booking.test.tsx` covers the list, the narrowed create, **a table of the actions offered in each of the seven states**, nothing offered to a reader, reserve, a 409 showing the supplier's error and `lastError`, confirm with validation, and cancel asking first. `booking-booking-unit-items.test.tsx` checks that a booking past `Draft` offers no add or remove. `test-support.tsx` now mounts the kit's `ToastProvider`, as the shell does. Host: a new `tests/OctoClient.Host.Tests` project (`OwnLoginTests`, 11) covers the hash, malformed hashes, the right password and the 401s.
-
-### Deviations
-
-- None from "What is decided". The login and its accounts in configuration are my choice; the brief leaves them open.
-
-### Left
-
-- The login has no lockout or rate limit, and accounts live in configuration (no account table, no password change). This is enough for one operator, not for many users.
-- The availability section reads at most 2,000 slots of one option and filters by the reader's date. A backend sort and filter on `localDate` would scale better.
-- `lastError` after a refused header action is shown through a short timed re-read (the kit's `moving`), because a `RecordAction` has no hook for a failure.
-- The Czech texts of the generated entity and field names are still English (the generator says so in each messages file).
+- No PRD or ERD for the module (the template asks for them first).
+- The Czech texts of the new keys are not written; the English ones fall through.
+- **Book** from a slot makes the draft and its unit items one call after another. If one item fails, the draft stays with the items made so far, and the booking page lets you add or remove items while it is a draft.
+- Nothing was tried against a real supplier (no key, no network). Pricing, contact fields beyond name and e-mail, and `PENDING` confirmations are only mapped, not designed.

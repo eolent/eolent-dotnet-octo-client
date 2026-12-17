@@ -29,7 +29,7 @@ public sealed class BookingUnitItemStoreTests
         using var scope = AmbientTenantContext.Use(tenant);
         await using var context = Create(database);
         var store = new EfBookingUnitItemStore(context);
-        store.Add(new BookingUnitItem { Id = Guid.CreateVersion7(), SupplierUnitId = text, CreatedAt = at, UpdatedAt = at });
+        store.Add(new BookingUnitItem { Id = Guid.CreateVersion7(), UnitType = text, CreatedAt = at, UpdatedAt = at });
         await context.SaveChangesAsync();
     }
 
@@ -44,7 +44,7 @@ public sealed class BookingUnitItemStoreTests
         using var scope = AmbientTenantContext.Use(TenantA);
         await using var context = Create(database);
         var found = Assert.Single(await new EfBookingUnitItemStore(context).SearchAsync(string.Empty, 10, CancellationToken.None));
-        Assert.Equal("Alpha", found.SupplierUnitId);
+        Assert.Equal("Alpha", found.UnitType);
         Assert.Equal(TenantA, found.TenantId);
         Assert.False(string.IsNullOrEmpty(found.Version));
         Assert.Null(await new EfBookingUnitItemStore(context).GetAsync(Guid.NewGuid(), CancellationToken.None));
@@ -64,13 +64,13 @@ public sealed class BookingUnitItemStoreTests
         await using var context = Create(database);
         var store = new EfBookingUnitItemStore(context);
         var first = await store.ListAsync(2, null, new BookingUnitItemFilter(), CancellationToken.None);
-        Assert.Equal(["Item 4", "Item 3"], first.Items.Select(static e => e.SupplierUnitId));
+        Assert.Equal(["Item 4", "Item 3"], first.Items.Select(static e => e.UnitType));
         Assert.True(first.HasMore);
         var last = first.Items[^1];
         var second = await store.ListAsync(2, new BookingUnitItemPosition(last.CreatedAt, last.Id), new BookingUnitItemFilter(), CancellationToken.None);
-        Assert.Equal(["Item 2", "Item 1"], second.Items.Select(static e => e.SupplierUnitId));
+        Assert.Equal(["Item 2", "Item 1"], second.Items.Select(static e => e.UnitType));
         var third = await store.ListAsync(2, new BookingUnitItemPosition(second.Items[^1].CreatedAt, second.Items[^1].Id), new BookingUnitItemFilter(), CancellationToken.None);
-        Assert.Equal(["Item 0"], third.Items.Select(static e => e.SupplierUnitId));
+        Assert.Equal(["Item 0"], third.Items.Select(static e => e.UnitType));
         Assert.False(third.HasMore);
     }
 
@@ -88,8 +88,8 @@ public sealed class BookingUnitItemStoreTests
         await using var context = Create(database);
         var store = new EfBookingUnitItemStore(context);
         // The names are chosen so that the order is the same whether the comparison is ordinal or by a culture: "Ticket 1" comes before "ticket 2" in both.
-        Assert.Equal(["Ticket 1", "ticket 2"], (await store.SearchAsync("TICK", 10, CancellationToken.None)).Select(static e => e.SupplierUnitId));
-        Assert.Equal(["Ticket 1"], (await store.SearchAsync("tick", 1, CancellationToken.None)).Select(static e => e.SupplierUnitId));
+        Assert.Equal(["Ticket 1", "ticket 2"], (await store.SearchAsync("TICK", 10, CancellationToken.None)).Select(static e => e.UnitType));
+        Assert.Equal(["Ticket 1"], (await store.SearchAsync("tick", 1, CancellationToken.None)).Select(static e => e.UnitType));
         Assert.Empty(await store.SearchAsync("nothing like it", 10, CancellationToken.None));
     }
 
@@ -115,8 +115,8 @@ public sealed class BookingUnitItemStoreTests
         await using var context = Create(database);
         var store = new EfBookingUnitItemStore(context);
         var rows = (await store.ListAsync(10, null, new BookingUnitItemFilter(), CancellationToken.None)).Items;
-        var filter = new BookingUnitItemFilter(Id: [.. rows.Where(static e => e.SupplierUnitId != "Two").Select(static e => e.Id), other]);
-        Assert.Equal(["One", "Three"], (await store.ListAsync(10, null, filter, CancellationToken.None)).Items.Select(static e => e.SupplierUnitId).Order(StringComparer.Ordinal));
+        var filter = new BookingUnitItemFilter(Id: [.. rows.Where(static e => e.UnitType != "Two").Select(static e => e.Id), other]);
+        Assert.Equal(["One", "Three"], (await store.ListAsync(10, null, filter, CancellationToken.None)).Items.Select(static e => e.UnitType).Order(StringComparer.Ordinal));
         Assert.Equal(2, await store.CountAsync(filter, CancellationToken.None));
     }
 
@@ -131,7 +131,7 @@ public sealed class BookingUnitItemStoreTests
             await using var setup = Create(database);
             foreach (var (name, id) in new[] { ("One", first), ("Two", second), ("Three", second) })
             {
-                setup.Set<BookingUnitItem>().Add(new BookingUnitItem { Id = Guid.CreateVersion7(), SupplierUnitId = name, BookingId = id, CreatedAt = now, UpdatedAt = now });
+                setup.Set<BookingUnitItem>().Add(new BookingUnitItem { Id = Guid.CreateVersion7(), UnitType = name, BookingId = id, CreatedAt = now, UpdatedAt = now });
             }
 
             await setup.SaveChangesAsync();
@@ -141,7 +141,7 @@ public sealed class BookingUnitItemStoreTests
         await using var context = Create(database);
         var store = new EfBookingUnitItemStore(context);
         var filter = new BookingUnitItemFilter(BookingId: [second]);
-        Assert.Equal(["Three", "Two"], (await store.ListAsync(10, null, filter, CancellationToken.None)).Items.Select(static e => e.SupplierUnitId).Order(StringComparer.Ordinal));
+        Assert.Equal(["Three", "Two"], (await store.ListAsync(10, null, filter, CancellationToken.None)).Items.Select(static e => e.UnitType).Order(StringComparer.Ordinal));
         Assert.Equal(2, await store.CountAsync(filter, CancellationToken.None));
         Assert.Equal(3, await store.CountAsync(new BookingUnitItemFilter(), CancellationToken.None));
     }

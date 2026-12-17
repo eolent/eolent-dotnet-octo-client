@@ -19,7 +19,7 @@ const findField = (label: RegExp): Promise<HTMLElement> => waitFor(() => fieldOf
 
 const bookingUnitItem = {
   id: "r1",
-  supplierUnitId: "Sample supplierUnitId",
+  unitType: "Sample unitType",
   bookingId: "11111111-1111-4111-8111-111111111111",
   productUnitId: "11111111-1111-4111-8111-111111111111",
   version: "v1",
@@ -33,8 +33,8 @@ const list = (items: readonly unknown[]) => () => ({ items, nextCursor: null });
 const pickerAnswers = {
   "GET /api/v1/bookings": list([{ id: "11111111-1111-4111-8111-111111111111", resellerReference: "Sample resellerReference" }]),
   "GET /api/v1/bookings/{bookingId}": () => ({ id: "11111111-1111-4111-8111-111111111111", resellerReference: "Sample resellerReference" }),
-  "GET /api/v1/productunits": list([{ id: "11111111-1111-4111-8111-111111111111", supplierId: "Sample supplierId" }]),
-  "GET /api/v1/productunits/{productunitId}": () => ({ id: "11111111-1111-4111-8111-111111111111", supplierId: "Sample supplierId" }),
+  "GET /api/v1/productunits": list([{ id: "11111111-1111-4111-8111-111111111111", name: "Sample name" }]),
+  "GET /api/v1/productunits/{productunitId}": () => ({ id: "11111111-1111-4111-8111-111111111111", name: "Sample name" }),
 };
 const fakeClient = (answers: Parameters<typeof fakeClientOf>[0]) => fakeClientOf({ ...pickerAnswers, ...answers });
 
@@ -50,7 +50,7 @@ describe("the BookingUnitItem screens", () => {
   it("lists the booking unit items", async () => {
     const { client } = fakeClient({ "GET /api/v1/bookingunititems": list([bookingUnitItem]) });
     page(client, readAndCreate);
-    expect(await screen.findByRole("link", { name: "Sample supplierUnitId" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Sample unitType" })).toBeTruthy();
   });
   it("shows the booking of a row by its name, as a link to its page", async () => {
     const { client } = fakeClient({ "GET /api/v1/bookingunititems": list([bookingUnitItem]) });
@@ -68,8 +68,8 @@ describe("the BookingUnitItem screens", () => {
       "GET /api/v1/bookingunititems/{bookingunititemId}": () => bookingUnitItem,
     });
     page(client, readAndCreate);
-    fireEvent.click(await screen.findByRole("link", { name: "Sample supplierUnitId" }));
-    const record = await screen.findByRole("region", { name: "Sample supplierUnitId" });
+    fireEvent.click(await screen.findByRole("link", { name: "Sample unitType" }));
+    const record = await screen.findByRole("region", { name: "Sample unitType" });
     const link = [...record.querySelectorAll("a")].find((a) => a.getAttribute("href") === "/bookings/11111111-1111-4111-8111-111111111111");
     expect(link?.textContent).toBe("Sample resellerReference");
   });
@@ -87,7 +87,7 @@ describe("the BookingUnitItem screens", () => {
     await waitFor(() => {
       const links = screen.getAllByRole("link").filter((l) => l.getAttribute("href") === "/product-units/11111111-1111-4111-8111-111111111111");
       expect(links.length).toBeGreaterThan(0);
-      expect(links.every((l) => l.textContent === "Sample supplierId")).toBe(true);
+      expect(links.every((l) => l.textContent === "Sample name")).toBe(true);
     });
   });
 
@@ -97,10 +97,10 @@ describe("the BookingUnitItem screens", () => {
       "GET /api/v1/bookingunititems/{bookingunititemId}": () => bookingUnitItem,
     });
     page(client, readAndCreate);
-    fireEvent.click(await screen.findByRole("link", { name: "Sample supplierUnitId" }));
-    const record = await screen.findByRole("region", { name: "Sample supplierUnitId" });
+    fireEvent.click(await screen.findByRole("link", { name: "Sample unitType" }));
+    const record = await screen.findByRole("region", { name: "Sample unitType" });
     const link = [...record.querySelectorAll("a")].find((a) => a.getAttribute("href") === "/product-units/11111111-1111-4111-8111-111111111111");
-    expect(link?.textContent).toBe("Sample supplierId");
+    expect(link?.textContent).toBe("Sample name");
   });
 
   it("reads no product unit for a person who may not read them, and shows the id", async () => {
@@ -127,7 +127,7 @@ describe("the BookingUnitItem screens", () => {
       status: 422,
       code: "Eolent.Validation",
       traceId: "t1",
-      errors: [{ pointer: "/productUnitId", code: "Octo.BookingUnitItem.WrongOption", detail: "The unit is not one of the booking's option." }] as never,
+      errors: [{ pointer: "/unitType", code: "Eolent.Validation.Required", detail: "Unit type is required." }] as never,
     });
     let attempts = 0;
     const { client, calls } = fakeClient({
@@ -146,10 +146,11 @@ describe("the BookingUnitItem screens", () => {
     fireEvent.change(await findField(/^Booking$/), { target: { value: "Sample" } });
     fireEvent.click(await screen.findByRole("option", { name: "Sample resellerReference" }));
     fireEvent.change(await findField(/^Product\ unit$/), { target: { value: "Sample" } });
-    fireEvent.click(await screen.findByRole("option", { name: "Sample supplierId" }));
-    expect(screen.queryByLabelText(/^Supplier\ unit\ id/)).toBeNull();
+    fireEvent.click(await screen.findByRole("option", { name: "Sample name" }));
+    fireEvent.change(fieldOf(/^Unit\ type/), { target: { value: "First" } });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
-    expect(await screen.findByText("The unit is not one of the booking's option.")).toBeTruthy();
+    expect(await screen.findByText("Unit type is required.")).toBeTruthy();
+    fireEvent.change(fieldOf(/^Unit\ type/), { target: { value: "Hello" } });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => {
       expect(calls.filter((c) => c.method === "POST")).toHaveLength(2);
@@ -158,7 +159,7 @@ describe("the BookingUnitItem screens", () => {
     const first = posts[0]?.options as { body: Record<string, unknown>; headers: Record<string, string> };
     const second = posts[1]?.options as { headers: Record<string, string> };
     expect(first.body.bookingId).toBe("11111111-1111-4111-8111-111111111111");
-    expect(first.body).toEqual({ bookingId: "11111111-1111-4111-8111-111111111111", productUnitId: "11111111-1111-4111-8111-111111111111" });
+    expect(first.body.productUnitId).toBe("11111111-1111-4111-8111-111111111111");
     expect(first.headers["Idempotency-Key"]).toBeTruthy();
     expect(second.headers["Idempotency-Key"]).toBe(first.headers["Idempotency-Key"]);
   });
@@ -166,7 +167,7 @@ describe("the BookingUnitItem screens", () => {
   it("offers no create button to a person who may only read", async () => {
     const { client } = fakeClient({ "GET /api/v1/bookingunititems": list([bookingUnitItem]) });
     page(client, ["Octo.BookingUnitItems.Read"]);
-    expect(await screen.findByRole("link", { name: "Sample supplierUnitId" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Sample unitType" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "New booking unit item" })).toBeNull();
   });
 
@@ -177,7 +178,7 @@ describe("the BookingUnitItem screens", () => {
       "DELETE /api/v1/bookingunititems/{bookingunititemId}": () => undefined,
     });
     page(client, ["Octo.BookingUnitItems.Read", "Octo.BookingUnitItems.Delete"]);
-    fireEvent.click(await screen.findByRole("link", { name: "Sample supplierUnitId" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Sample unitType" }));
     fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
     expect(calls.some((c) => c.method === "DELETE")).toBe(false);
     fireEvent.click(await screen.findByRole("button", { name: "Remove booking unit item" }));
@@ -195,8 +196,8 @@ describe("the BookingUnitItem screens", () => {
       "GET /api/v1/bookingunititems/{bookingunititemId}": () => bookingUnitItem,
     });
     page(client, readAndCreate);
-    fireEvent.click(await screen.findByRole("link", { name: "Sample supplierUnitId" }));
-    expect(await screen.findByRole("heading", { level: 2, name: "Sample supplierUnitId" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("link", { name: "Sample unitType" }));
+    expect(await screen.findByRole("heading", { level: 2, name: "Sample unitType" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
   });
 });

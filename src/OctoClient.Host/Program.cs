@@ -30,12 +30,6 @@ using OpenTelemetry.Trace;
 // All data belongs to one built-in tenant (Eolent:Tenancy:BuiltInTenantId); there is no tenants module, no tenant resolution and no host principal, and a token needs no tenant claim.
 // The host issues and checks its own tokens (HS256, Tokens:SigningKey in the configuration; AddEolentOwnTokens): the accounts, the passwords and the login are the application's own, and so are the grants (OwnGrantStore).
 // There is no identity module and no identity provider; the stores for settings and features are in memory.
-// `dotnet run -- --hash-password` reads a password on standard input and prints the hash for Accounts:Logins (OwnLogin.cs); it builds nothing else.
-if (OwnLogin.TryRunHashCommand(args, out var hashExitCode))
-{
-    return hashExitCode;
-}
-
 var builder = WebApplication.CreateBuilder(args);
 // Without APP_CONNECTION: the development database of docs/agents/run-locally.md, on the loopback port DB_PORT (5432 when unset). Use only the database this application started.
 var databasePort = builder.Configuration["DB_PORT"] ?? "5432";
@@ -65,10 +59,9 @@ builder.Services.AddEolent(modules =>
     modules.AddModule(new LocalizationModule());
     // The values of the settings that modules declare, in the database (/api/v1/settings); a secret setting is encrypted with the key ring below.
     modules.AddModule(new SettingsModule());
-    // The scheduler's runs, paused schedules and holidays (/api/v1/jobs): the Octo module's sync jobs run through it.
-    modules.AddModule(new JobsModule());
 
     modules.AddModule(new OctoModule());
+    modules.AddModule(new JobsModule());
     // Your modules go here, one line each: modules.AddModule(new BillingModule());
 });
 // Eolent:Tenancy in appsettings.json: Mode Single and the id of the built-in tenant, which all the data belongs to (keep it: changing it hides the data written so far).
@@ -82,14 +75,14 @@ builder.Services.AddEolentListQueries();
 builder.Services.AddEolentDataProtection(builder.Configuration);
 builder.Services.AddEolentData<HostContext>((_, options) => options.UseEolentPostgreSql(connection));
 builder.Services.AddEolentAudit();
-builder.Services.AddEolentJobs();
 // The outbox keeps what it delivered for Outbox:RetainDelivered (7 days by default; zero keeps it for ever) and then deletes it, so the table does not grow without limit; Outbox:PruneInterval and Outbox:PruneBatchSize tune it.
 builder.Services.AddEolentOutbox(options => builder.Configuration.GetSection("Outbox").Bind(options));
+// The scheduler of the modules' jobs (spec/jobs.md): one runner per host instance, the runs in the database, their operations under /api/v1/jobs and /api/v1/job-runs.
+builder.Services.AddEolentJobs();
 // The host issues and checks its own tokens: HS256, the claim sub, the key from Tokens:SigningKey (a host outside Development does not start with a missing, short or development key). Issue a token in your login
 // use case with IOwnTokenIssuer.Issue(accountId, null): a token without a tenant is a user of the built-in tenant.
 builder.AddEolentOwnTokens(options => options.Issuer = "OctoClient");
-// What an account may do: read it from your own tables (OwnGrantStore grants nothing until you do).
-builder.Services.Configure<OwnGrantOptions>(builder.Configuration.GetSection("Accounts"));
+// What an account may do: the accounts of Accounts:Administrators hold every permission, anyone else nothing until OwnGrantStore reads your own tables.
 builder.Services.AddSingleton<IGrantStore, OwnGrantStore>();
 
 var app = builder.Build();
@@ -111,12 +104,12 @@ app.MapEolentHealth();
 app.MapEolentLocalization();
 app.MapEolentAudit();
 app.MapEolentSettings();
-app.MapEolentJobs();
 
 app.MapEolentOcto();
-// The sign-in of the web project (POST /api/v1/login, OwnLogin.cs) and what the signed-in person may do (GET /api/v1/me/access).
-app.MapOwnLogin();
-app.MapEolentAccess(OctoEndpoints.Module);
+// What the signed-in person may do (the web shell asks after the sign-in), and the login of the host's own accounts (Login.cs).
+app.MapEolentAccess("octo");
+app.MapLogin();
+app.MapEolentJobs();
 // Your modules' operations go here, one line each: app.MapEolentBilling();
 void Describe(OpenApiOptions options) => options.Title = "OctoClient";
 app.MapEolentOpenApi(Describe);

@@ -47,7 +47,7 @@ public sealed class ProductUnitService : IProductUnitLookup
         }
 
         var now = _time.GetUtcNow();
-        var entity = new ProductUnit { Id = _ids.NewId(), InternalName = request.InternalName, SupplierId = request.SupplierId, ProductOptionId = request.ProductOptionId!.Value, Type = request.Type, Reference = request.Reference, CreatedAt = now, UpdatedAt = now };
+        var entity = new ProductUnit { Id = _ids.NewId(), Name = request.Name, SupplierId = request.SupplierId, ProductOptionId = request.ProductOptionId!.Value, Type = request.Type, CreatedAt = now, UpdatedAt = now };
         _store.Add(entity);
         await _unit.CommitAsync(cancellationToken).ConfigureAwait(false);
         return entity;
@@ -68,6 +68,11 @@ public sealed class ProductUnitService : IProductUnitLookup
             throw new EolentValidationException([ValidationItem.Invalid("/productOptionId")]);
         }
 
+        if (change.Cleared.Contains("name"))
+        {
+            throw new EolentValidationException([ValidationItem.Required("/name")]);
+        }
+
         if (change.Cleared.Contains("supplierId"))
         {
             throw new EolentValidationException([ValidationItem.Required("/supplierId")]);
@@ -78,15 +83,9 @@ public sealed class ProductUnitService : IProductUnitLookup
             throw new EolentValidationException([ValidationItem.Required("/productOptionId")]);
         }
         var changed = false;
-        if (change.InternalName is not null)
+        if (change.Name is not null)
         {
-            entity.InternalName = change.InternalName;
-            changed = true;
-        }
-
-        if (change.Cleared.Contains("internalName"))
-        {
-            entity.InternalName = null;
+            entity.Name = change.Name;
             changed = true;
         }
 
@@ -114,18 +113,6 @@ public sealed class ProductUnitService : IProductUnitLookup
             changed = true;
         }
 
-        if (change.Reference is not null)
-        {
-            entity.Reference = change.Reference;
-            changed = true;
-        }
-
-        if (change.Cleared.Contains("reference"))
-        {
-            entity.Reference = null;
-            changed = true;
-        }
-
         if (changed)
         {
             entity.UpdatedAt = _time.GetUtcNow();
@@ -137,7 +124,7 @@ public sealed class ProductUnitService : IProductUnitLookup
     /// <summary>How many rows of the current tenant pass the filter.</summary>
     public Task<int> CountAsync(ProductUnitFilter filter, CancellationToken cancellationToken) => _store.CountAsync(filter, cancellationToken);
 
-    /// <summary>The rows whose SupplierId contains the text (the case does not matter), at most <paramref name="limit"/> (1 to <see cref="IProductUnitLookup.MaxItems"/>): the search of the list (<c>q</c>).</summary>
+    /// <summary>The rows whose Name contains the text (the case does not matter), at most <paramref name="limit"/> (1 to <see cref="IProductUnitLookup.MaxItems"/>): the search of the list (<c>q</c>).</summary>
     public async Task<IReadOnlyList<ProductUnit>> FindAsync(string text, int limit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -176,5 +163,5 @@ public sealed class ProductUnitService : IProductUnitLookup
         return [.. found.Select(Info)];
     }
 
-    private static ProductUnitInfo Info(ProductUnit entity) => new(entity.Id, entity.SupplierId);
+    private static ProductUnitInfo Info(ProductUnit entity) => new(entity.Id, entity.Name);
 }

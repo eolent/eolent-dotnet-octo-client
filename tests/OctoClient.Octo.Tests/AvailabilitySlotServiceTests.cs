@@ -8,33 +8,12 @@ using Eolent.Kernel.Identifiers;
 using Eolent.Kernel.Persistence;
 using OctoClient.Octo.Application;
 using OctoClient.Octo.Contracts;
-using OctoClient.Octo.Domain;
 
 namespace OctoClient.Octo.Tests;
 
-/// <summary>The use cases of the AvailabilitySlot, with the store replaced by a list in memory: the rules are tested without a database.</summary>
+/// <summary>The use cases of the AvailabilitySlot, with the store replaced by the list in memory of <see cref="MemoryAvailabilitySlotStore"/>: the rules are tested without a database.</summary>
 public sealed class AvailabilitySlotServiceTests
 {
-    private sealed class MemoryStore : IAvailabilitySlotStore
-    {
-        public List<AvailabilitySlot> Rows { get; } = [];
-
-        public Task<AvailabilitySlot?> GetAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(Rows.SingleOrDefault(r => r.Id == id));
-
-        public Task<IReadOnlyList<AvailabilitySlot>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<AvailabilitySlot>>([.. Rows.Where(r => ids.Contains(r.Id))]);
-
-        public Task<IReadOnlyList<AvailabilitySlot>> SearchAsync(string text, int limit, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<AvailabilitySlot>>([.. Rows.Where(r => r.SupplierId.Contains(text, StringComparison.OrdinalIgnoreCase)).Take(limit)]);
-
-        public Task<AvailabilitySlotPage> ListAsync(int limit, AvailabilitySlotPosition? after, AvailabilitySlotFilter filter, CancellationToken cancellationToken)
-            => Task.FromResult(new AvailabilitySlotPage([.. Rows.OrderByDescending(static r => r.CreatedAt).Take(limit)], Rows.Count > limit));
-
-        public Task<int> CountAsync(AvailabilitySlotFilter filter, CancellationToken cancellationToken) => Task.FromResult(Rows.Count);
-
-        public void Add(AvailabilitySlot entity) => Rows.Add(entity);
-    }
-
     private sealed class CountingUnit : IUnitOfWork
     {
         public int Commits { get; private set; }
@@ -64,11 +43,11 @@ public sealed class AvailabilitySlotServiceTests
         public Task<IReadOnlyList<ProductOptionInfo>> SearchAsync(string text, int limit, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ProductOptionInfo>>([]);
     }
 
-    private static CreateAvailabilitySlot Valid() => new("Sample", Guid.Parse("11111111-1111-4111-8111-111111111111"), new DateOnly(2026, 1, 31), "Sample", "Sample", true, true, "Sample", 1, 1);
+    private static CreateAvailabilitySlot Valid() => new("Sample", "Sample", Guid.Parse("11111111-1111-4111-8111-111111111111"), "Sample", new DateOnly(2026, 1, 31), "Sample", 1, 1, true);
 
-    private static (AvailabilitySlotService Service, MemoryStore Store, CountingUnit Unit) Create()
+    private static (AvailabilitySlotService Service, MemoryAvailabilitySlotStore Store, CountingUnit Unit) Create()
     {
-        var store = new MemoryStore();
+        var store = new MemoryAvailabilitySlotStore();
         var unit = new CountingUnit();
         return (new AvailabilitySlotService(store, unit, new Ids(), TimeProvider.System, new KnownProductOptions()), store, unit);
     }
@@ -85,10 +64,10 @@ public sealed class AvailabilitySlotServiceTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task A_SupplierId_that_is_empty_is_refused_and_nothing_is_stored(string text)
+    public async Task A_LocalDateTimeStart_that_is_empty_is_refused_and_nothing_is_stored(string text)
     {
         var (service, store, unit) = Create();
-        await Assert.ThrowsAsync<EolentValidationException>(() => service.CreateAsync(Valid() with { SupplierId = text }, CancellationToken.None));
+        await Assert.ThrowsAsync<EolentValidationException>(() => service.CreateAsync(Valid() with { LocalDateTimeStart = text }, CancellationToken.None));
         Assert.Empty(store.Rows);
         Assert.Equal(0, unit.Commits);
     }
@@ -113,7 +92,7 @@ public sealed class AvailabilitySlotServiceTests
         var (service, _, unit) = Create();
         var created = await service.CreateAsync(Valid(), CancellationToken.None);
         await service.UpdateAsync(created, new UpdateAvailabilitySlot(), CancellationToken.None);
-        Assert.Equal("Sample", created.SupplierId);
+        Assert.Equal("Sample", created.LocalDateTimeStart);
         Assert.Equal(2, unit.Commits);
     }
 
@@ -122,8 +101,8 @@ public sealed class AvailabilitySlotServiceTests
     {
         var (service, _, _) = Create();
         var created = await service.CreateAsync(Valid(), CancellationToken.None);
-        await service.UpdateAsync(created, new UpdateAvailabilitySlot { SupplierId = "Other" }, CancellationToken.None);
-        Assert.Equal("Other", created.SupplierId);
+        await service.UpdateAsync(created, new UpdateAvailabilitySlot { LocalDateTimeStart = "Other" }, CancellationToken.None);
+        Assert.Equal("Other", created.LocalDateTimeStart);
     }
 
     [Fact]
@@ -133,7 +112,7 @@ public sealed class AvailabilitySlotServiceTests
         var created = await service.CreateAsync(Valid(), CancellationToken.None);
         await service.UpdateAsync(created, new UpdateAvailabilitySlot { Cleared = new HashSet<string> { "localDateTimeEnd" } }, CancellationToken.None);
         Assert.Null(created.LocalDateTimeEnd);
-        await Assert.ThrowsAsync<EolentValidationException>(() => service.UpdateAsync(created, new UpdateAvailabilitySlot { Cleared = new HashSet<string> { "supplierId" } }, CancellationToken.None));
+        await Assert.ThrowsAsync<EolentValidationException>(() => service.UpdateAsync(created, new UpdateAvailabilitySlot { Cleared = new HashSet<string> { "localDateTimeStart" } }, CancellationToken.None));
     }
 
     [Fact]
@@ -159,7 +138,7 @@ public sealed class AvailabilitySlotServiceTests
     {
         var (service, _, _) = Create();
         var created = await service.CreateAsync(Valid(), CancellationToken.None);
-        var text = created.SupplierId!;
+        var text = created.LocalDateTimeStart!;
         Assert.Single(await service.FindAsync(text.ToUpperInvariant(), 10, CancellationToken.None));
         Assert.Single(await service.FindAsync(text.ToLowerInvariant(), 10, CancellationToken.None));
         Assert.Empty(await service.FindAsync(text + "-no-such-text", 10, CancellationToken.None));

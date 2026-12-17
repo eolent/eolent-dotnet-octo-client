@@ -15,7 +15,7 @@ public sealed class BookingUnitItemApiTests
         var referredBookingId = await AddBookingAsync(host, tenant);
         var referredProductUnitId = await AddProductUnitAsync(host, tenant);
         using var client = host.Client(subject, tenant);
-        using var response = await client.PostAsync(new Uri("/api/v1/bookingunititems", UriKind.Relative), OctoApiHost.Json(new Dictionary<string, object?> { ["supplierUnitId"] = "Sample", ["bookingId"] = referredBookingId, ["productUnitId"] = referredProductUnitId }));
+        using var response = await client.PostAsync(new Uri("/api/v1/bookingunititems", UriKind.Relative), OctoApiHost.Json(new Dictionary<string, object?> { ["unitType"] = "Sample", ["bookingId"] = referredBookingId, ["productUnitId"] = referredProductUnitId }));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await OctoApiHost.ReadAsync(response)).GetProperty("id").GetGuid();
     }
@@ -25,7 +25,7 @@ public sealed class BookingUnitItemApiTests
     {
         var id = Guid.CreateVersion7();
         var now = DateTimeOffset.UtcNow;
-        await host.InTenantAsync(tenant, context => context.Set<Booking>().Add(new Booking { Id = id, CreatedAt = now, UpdatedAt = now }));
+        await host.InTenantAsync(tenant, context => context.Set<Booking>().Add(new Booking { Id = id, Uuid = id.ToString(), Status = "Draft", CreatedAt = now, UpdatedAt = now }));
         return id;
     }
 
@@ -91,7 +91,7 @@ public sealed class BookingUnitItemApiTests
         var referredBookingId = await AddBookingAsync(host, tenant);
         var referredProductUnitId = await AddProductUnitAsync(host, tenant);
         using var client = host.Client(OctoApiHost.AdminA, tenant);
-        using var response = await client.PostAsync(new Uri("/api/v1/bookingunititems", UriKind.Relative), OctoApiHost.Json(new Dictionary<string, object?> { ["supplierUnitId"] = "Sample", ["bookingId"] = foreign, ["productUnitId"] = referredProductUnitId }));
+        using var response = await client.PostAsync(new Uri("/api/v1/bookingunititems", UriKind.Relative), OctoApiHost.Json(new Dictionary<string, object?> { ["unitType"] = "Sample", ["bookingId"] = foreign, ["productUnitId"] = referredProductUnitId }));
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await OctoApiHost.ReadAsync(response);
         Assert.Equal("Eolent.Validation", problem.GetProperty("code").GetString());

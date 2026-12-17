@@ -2,12 +2,6 @@
 
 Guidance for AI coding agents (and humans) working in this solution. It is an application built on [Eolent](https://github.com/eolent/eolent), the open-source modular framework for multi-tenant business applications. The specification, the architecture decisions (ADRs), and the product and data designs (PRDs and ERDs) of Eolent live in that repository; **when this code and the specification disagree, the specification wins.**
 
-## This application's own rules
-
-- **Sign-in.** `POST /api/v1/login` is the host's own (`src/OctoClient.Host/OwnLogin.cs`): accounts come from `Accounts:Logins` (id, email, name, a PBKDF2 `PasswordHash` that `dotnet run --project src/OctoClient.Host -- --hash-password` prints from standard input; never a password). Who is an administrator is `Accounts:Administrators`. `dev/up.sh` makes a password for the development operator once (`dev/.run/admin-password`, ignored by git), passes only its hash to the host, and prints it.
-- **Screens.** `web/src/modules/octo/` started from `eolent-web screens --definition src/OctoClient.Octo/entities/<Entity>.json` and is edited by hand since (the booking actions, the confirm form, the slots and Book, the sync). Do not regenerate over it; `booking-actions.ts` mirrors `BookingStateMachine.Allows` and must change with it.
-- Read `NOTES.md` (decisions, newest last) before changing the Octo module.
-
 ## Layout
 
 ```
@@ -51,7 +45,7 @@ dotnet restore
 
 It creates `src/OctoClient.Billing/` and `tests/OctoClient.Billing.Tests/` and adds them to the solution. Then: reference `OctoClient.Billing` from `src/OctoClient.Host`, add `using OctoClient.Billing.Api;`, `modules.AddModule(new BillingModule());` and `app.MapEolentBilling();` to `Program.cs` where it says so, and read the module's own `AGENTS.md`. Commit the `packages.lock.json` files that the restore creates.
 
-Keep a module's `AGENTS.md` within 8 KiB and this file within 22 KiB: some agents (OpenAI Codex) read at most 32 KiB of `AGENTS.md` files together and silently drop the rest. **The file as generated is at most 18 KiB, so at least 4 KiB of the 22 are for your own rules** (the template's CI fails a version that leaves less); put them where an agent reads them first, and a longer reference part into `docs/agents/` beside this guide, named from it and listed in its `llms.txt`.
+Keep a module's own text in its `AGENTS.md` (outside the block the tool writes, at most 2 KiB) within 8 KiB and this file within 22 KiB: some agents (OpenAI Codex) read at most 32 KiB of `AGENTS.md` files together and silently drop the rest. **The file as generated is at most 18 KiB, so at least 4 KiB of the 22 are for your own rules** (the template's CI fails a version that leaves less); put them where an agent reads them first, and a longer reference part into `docs/agents/` beside this guide, named from it and listed in its `llms.txt`.
 
 Write the PRD and the ERD of a module before its code (the hub's `docs/prd/` and `docs/erd/` show how) and name tests after the PRD requirement they check.
 
@@ -68,7 +62,7 @@ The application owns its migrations. `eolent migrations add Initial` (MCP tool `
 This application was generated with `--auth own`: the host issues and checks its own tokens, there is **no identity provider and no identity module**. What is in place, and what is yours:
 
 1. **Authentication** (`Program.cs`): `builder.AddEolentOwnTokens(options => options.Issuer = "OctoClient")` checks bearer tokens (HS256 only; the claim `sub` is the account's id; the issuer is also the audience unless `options.Audience` says otherwise). **Issuing is yours:** your login use case verifies an account's password (the accounts, the hash and the login endpoint are your application's own) and returns `IOwnTokenIssuer.Issue(accountId, null)`: a token without a tenant is a user of the built-in tenant.
-2. **Grants** (`OwnGrantStore`): an `IGrantStore` that grants nothing, so every operation that needs a permission answers 403 until you replace it with what your own tables say an account may do (`Grants.None` for nobody). A module of yours serves `GET /api/v1/me/access` with `app.MapEolentAccess("<module>")` (map it in the module's manifest test too).
+2. **Grants** (`OwnGrantStore`): the accounts of `Accounts:Administrators` hold every permission (Development lists `11111111-1111-4111-8111-111111111111`, so `--mint-token sub=11111111-1111-4111-8111-111111111111` can set settings, `PUT /api/v1/settings/{name}`; Production lists nobody); anyone else gets 403 until it reads your own tables. A module of yours serves `GET /api/v1/me/access` with `app.MapEolentAccess("<module>")` (map it in the module's manifest test too).
 3. **The signing key**: `Tokens:SigningKey` (environment `Tokens__SigningKey`), at least 32 bytes, random, a secret of the deployment and in no file you commit. `appsettings.Development.json` carries a key that starts with `development-only-`; a host outside Development does not start with a missing, short or development key (the message names the setting and never prints the key). Note that `dotnet run` without a launch profile is Production: run `--manifests=check` and `--openapi=` with `ASPNETCORE_ENVIRONMENT=Development`.
 4. **The tenant** is built in (`Eolent:Tenancy`, see "The deployment mode"): nothing to create at the first start.
 5. **A development token** for tests, the conformance suite and a terminal: `ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/OctoClient.Host -- --mint-token sub=<uuid> tenant=none` prints a token for that user of the built-in tenant. It refuses outside Development and there is no endpoint for it.

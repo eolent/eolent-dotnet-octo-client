@@ -6,7 +6,7 @@
         "type": "Direct",
         "requested": "[0.2.0-alpha.11.src, )",
         "resolved": "0.2.0-alpha.11.src",
-        "contentHash": "6B1xlkwX60tHhtm+dP/ROvzQA8HlodnXw1ZfSjLGMsOsYCz0vxR+IUWtYML7oQYKSu3WHhoacQA8PiZQW1URkw==",
+        "contentHash": "U+4CfY1oCjnexhHiWfdFeVqvtBCFhxPrl8JWuquoH1Z9A/MCxTu8vGWGZeOIH3QpSM8jKDeSd7UeE92c8T052w==",
         "dependencies": {
           "Microsoft.CodeAnalysis.BannedApiAnalyzers": "5.6.0"
         }

@@ -47,7 +47,7 @@ public sealed class ProductOptionService : IProductOptionLookup
         }
 
         var now = _time.GetUtcNow();
-        var entity = new ProductOption { Id = _ids.NewId(), Name = request.Name, SupplierId = request.SupplierId, ProductId = request.ProductId!.Value, InternalName = request.InternalName, IsDefault = request.IsDefault, CreatedAt = now, UpdatedAt = now };
+        var entity = new ProductOption { Id = _ids.NewId(), Name = request.Name, SupplierId = request.SupplierId, ProductId = request.ProductId!.Value, IsDefault = request.IsDefault, CreatedAt = now, UpdatedAt = now };
         _store.Add(entity);
         await _unit.CommitAsync(cancellationToken).ConfigureAwait(false);
         return entity;
@@ -68,6 +68,11 @@ public sealed class ProductOptionService : IProductOptionLookup
             throw new EolentValidationException([ValidationItem.Invalid("/productId")]);
         }
 
+        if (change.Cleared.Contains("name"))
+        {
+            throw new EolentValidationException([ValidationItem.Required("/name")]);
+        }
+
         if (change.Cleared.Contains("supplierId"))
         {
             throw new EolentValidationException([ValidationItem.Required("/supplierId")]);
@@ -84,12 +89,6 @@ public sealed class ProductOptionService : IProductOptionLookup
             changed = true;
         }
 
-        if (change.Cleared.Contains("name"))
-        {
-            entity.Name = null;
-            changed = true;
-        }
-
         if (change.SupplierId is not null)
         {
             entity.SupplierId = change.SupplierId;
@@ -99,18 +98,6 @@ public sealed class ProductOptionService : IProductOptionLookup
         if (change.ProductId is not null)
         {
             entity.ProductId = change.ProductId.Value;
-            changed = true;
-        }
-
-        if (change.InternalName is not null)
-        {
-            entity.InternalName = change.InternalName;
-            changed = true;
-        }
-
-        if (change.Cleared.Contains("internalName"))
-        {
-            entity.InternalName = null;
             changed = true;
         }
 
@@ -137,7 +124,7 @@ public sealed class ProductOptionService : IProductOptionLookup
     /// <summary>How many rows of the current tenant pass the filter.</summary>
     public Task<int> CountAsync(ProductOptionFilter filter, CancellationToken cancellationToken) => _store.CountAsync(filter, cancellationToken);
 
-    /// <summary>The rows whose SupplierId contains the text (the case does not matter), at most <paramref name="limit"/> (1 to <see cref="IProductOptionLookup.MaxItems"/>): the search of the list (<c>q</c>).</summary>
+    /// <summary>The rows whose Name contains the text (the case does not matter), at most <paramref name="limit"/> (1 to <see cref="IProductOptionLookup.MaxItems"/>): the search of the list (<c>q</c>).</summary>
     public async Task<IReadOnlyList<ProductOption>> FindAsync(string text, int limit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -176,5 +163,5 @@ public sealed class ProductOptionService : IProductOptionLookup
         return [.. found.Select(Info)];
     }
 
-    private static ProductOptionInfo Info(ProductOption entity) => new(entity.Id, entity.SupplierId);
+    private static ProductOptionInfo Info(ProductOption entity) => new(entity.Id, entity.Name);
 }

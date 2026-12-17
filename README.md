@@ -2,7 +2,7 @@
 
 A client of the [OCTO](https://docs.ventrata.com/) booking API on [Eolent](https://github.com/eolent/eolent): it mirrors a supplier's products and availability into its own tables, and sends bookings to the supplier (hold, confirm, cancel, read back).
 
-The code was written by an AI agent (Claude Code) from the OCTO documentation and Eolent's own tools and documents, stage by stage, and judged by a contract suite against a fake supplier and a live suite against a sandbox. The brief, the suites, the recorded runs and every human intervention are in [eolent-octo-client-harness](https://github.com/eolent/eolent-octo-client-harness). What the agent found missing in Eolent is in [FINDINGS.md](FINDINGS.md).
+The code was written by an AI agent (Claude Code) from the OCTO documentation and Eolent's own tools and documents, first stage by stage (OC2 to OC5) and then again in one run from an empty folder (OC6, the code here), and judged by a contract suite against a fake supplier and a live suite against a sandbox. The brief, the suites, the recorded runs and every human intervention are in [eolent-octo-client-harness](https://github.com/eolent/eolent-octo-client-harness). What the agent found missing in Eolent is in [FINDINGS.md](FINDINGS.md).
 
 Until the Eolent version it was built with is released, it builds against Eolent from source (`0.2.0-alpha.11.src`): the CI builds that commit of eolent-dotnet with the harness's `build/pack-eolent.sh`.
 

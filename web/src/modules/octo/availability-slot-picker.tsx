@@ -29,7 +29,7 @@ export function AvailabilitySlotPicker(props: {
     async (query: string, signal: AbortSignal) => {
       const page = await client.get("/api/v1/availabilityslots", { query: { limit: matches, ...(query === "" ? {} : { q: query }) }, signal });
       return {
-        options: page.items.map((record) => ({ id: record.id, name: textOf(record.supplierId) })),
+        options: page.items.map((record) => ({ id: record.id, name: textOf(record.localDateTimeStart) })),
         more: page.items.length >= matches,
       };
     },
@@ -38,7 +38,7 @@ export function AvailabilitySlotPicker(props: {
   const read = useCallback(
     async (id: string, signal: AbortSignal) => {
       const record = await client.get("/api/v1/availabilityslots/{availabilityslotId}", { path: { availabilityslotId: id }, signal });
-      return { id: record.id, name: textOf(record.supplierId) };
+      return { id: record.id, name: textOf(record.localDateTimeStart) };
     },
     [client],
   );
@@ -66,7 +66,7 @@ export function useAvailabilitySlotNames(ids: readonly string[]): (id: string) =
   const read = useCallback(
     async (id: string, signal: AbortSignal) => {
       const record = await client.get("/api/v1/availabilityslots/{availabilityslotId}", { path: { availabilityslotId: id }, signal });
-      return textOf(record.supplierId);
+      return textOf(record.localDateTimeStart);
     },
     [client],
   );

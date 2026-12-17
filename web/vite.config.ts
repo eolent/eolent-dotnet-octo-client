@@ -34,8 +34,8 @@ function versionFile(): Plugin {
   };
 }
 
-// The host of the application (src/OctoClient.Host) listens here under dev/up.sh; the web project reaches it through the proxy, so the browser makes same-origin calls and the host needs no CORS settings.
-const api = process.env.EOLENT_API_URL ?? "http://localhost:8000";
+// The host of the application (src/OctoClient.Host) listens here by default; the web project reaches it through the proxy, so the browser makes same-origin calls and the host needs no CORS settings.
+const api = process.env.EOLENT_API_URL ?? "http://localhost:5000";
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), versionFile()],

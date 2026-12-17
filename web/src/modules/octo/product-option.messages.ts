@@ -2,12 +2,11 @@
 export const productOptionMessages = {
   en: {
     "octo.productOption.title": "Product options",
-    "octo.productOption.menu": "Availability",
+    "octo.productOption.menu": "Product options",
     "octo.productOption.none": "There are no product options yet.",
     "octo.productOption.field.name": "Name",
     "octo.productOption.field.supplierId": "Supplier id",
     "octo.productOption.field.productId": "Product",
-    "octo.productOption.field.internalName": "Internal name",
     "octo.productOption.field.isDefault": "Is default",
     "octo.productOption.find.productId": "Find a product",
     "octo.productOption.pickMore": "Only the first matches are shown: type more to narrow the list.",
@@ -17,13 +16,12 @@ export const productOptionMessages = {
     "octo.productOption.no": "No",
   },
   cs: {
-    // The names of this entity and its fields (the first 7 entries) are still the English words: translate them. The rest is Czech already.
+    // The names of this entity and its fields (the first 6 entries) are still the English words: translate them. The rest is Czech already.
     "octo.productOption.title": "Product options",
-    "octo.productOption.menu": "Dostupnost",
+    "octo.productOption.menu": "Product options",
     "octo.productOption.field.name": "Name",
     "octo.productOption.field.supplierId": "Supplier id",
     "octo.productOption.field.productId": "Product",
-    "octo.productOption.field.internalName": "Internal name",
     "octo.productOption.field.isDefault": "Is default",
     "octo.productOption.none": "Zatím tu nic není.",
     "octo.productOption.find.productId": "Najít záznam",

@@ -19,60 +19,37 @@ public sealed class BookingService : IBookingLookup
     private readonly IUnitOfWork _unit;
     private readonly IIdGenerator _ids;
     private readonly TimeProvider _time;
-    private readonly IAvailabilitySlotStore _slots;
-    private readonly IProductOptionStore _options;
-    private readonly IProductStore _products;
+    private readonly IAvailabilitySlotLookup _availabilitySlotLookup;
 
     /// <summary>Creates the service.</summary>
-    public BookingService(IBookingStore store, IUnitOfWork unit, IIdGenerator ids, TimeProvider time, IAvailabilitySlotStore slots, IProductOptionStore options, IProductStore products)
+    public BookingService(IBookingStore store, IUnitOfWork unit, IIdGenerator ids, TimeProvider time, IAvailabilitySlotLookup availabilitySlotLookup)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(unit);
         ArgumentNullException.ThrowIfNull(ids);
         ArgumentNullException.ThrowIfNull(time);
-        ArgumentNullException.ThrowIfNull(slots);
-        ArgumentNullException.ThrowIfNull(options);
-        ArgumentNullException.ThrowIfNull(products);
         _store = store;
         _unit = unit;
         _ids = ids;
         _time = time;
-        _slots = slots;
-        _options = options;
-        _products = products;
+        ArgumentNullException.ThrowIfNull(availabilitySlotLookup);
+        _availabilitySlotLookup = availabilitySlotLookup;
     }
 
-    /// <summary>
-    /// Creates a draft for one slot of the tenant. The booking's <c>uuid</c>, the one sent to the supplier, is made here, once; the supplier's product, option and availability ids are copied from
-    /// the slot. Nothing is sent to the supplier until <c>reserve</c>.
-    /// </summary>
+    /// <summary>Creates a Booking.</summary>
     public async Task<Booking> CreateAsync(CreateBooking request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         new CreateBookingValidator().Validate(request).ThrowIfInvalid();
-        var slot = await _slots.GetAsync(request.AvailabilitySlotId!.Value, cancellationToken).ConfigureAwait(false)
-            ?? throw new EolentValidationException([ValidationItem.Invalid("/availabilitySlotId")]);
-        var option = await _options.GetAsync(slot.ProductOptionId, cancellationToken).ConfigureAwait(false)
-            ?? throw new EolentValidationException([ValidationItem.Invalid("/availabilitySlotId")]);
-        var product = await _products.GetAsync(option.ProductId, cancellationToken).ConfigureAwait(false)
-            ?? throw new EolentValidationException([ValidationItem.Invalid("/availabilitySlotId")]);
+        if (request.AvailabilitySlotId is { } availabilitySlotId && await _availabilitySlotLookup.GetAsync(availabilitySlotId, cancellationToken).ConfigureAwait(false) is null)
+        {
+            throw new EolentValidationException([ValidationItem.Invalid("/availabilitySlotId")]);
+        }
 
         var now = _time.GetUtcNow();
-        var entity = new Booking
-        {
-            Id = _ids.NewId(),
-            Uuid = _ids.NewId(),
-            Status = BookingStatus.Draft,
-            ResellerReference = request.ResellerReference,
-            AvailabilitySlotId = slot.Id,
-            ProductOptionId = option.Id,
-            AvailabilityId = slot.SupplierId,
-            SupplierProductId = product.SupplierId,
-            SupplierOptionId = option.SupplierId,
-            ReadBackAttempts = 0,
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
+        var id = _ids.NewId();
+        // The uuid sent to the supplier is made with the draft and never changes: a repeated POST /bookings names the same booking.
+        var entity = new Booking { Id = id, Uuid = _ids.NewId().ToString(), ResellerReference = request.ResellerReference, AvailabilitySlotId = request.AvailabilitySlotId!.Value, Status = CreateBookingValidator.StatusDefault, CreatedAt = now, UpdatedAt = now };
         _store.Add(entity);
         await _unit.CommitAsync(cancellationToken).ConfigureAwait(false);
         return entity;
@@ -81,6 +58,48 @@ public sealed class BookingService : IBookingLookup
     /// <summary>One Booking of the current tenant; <see cref="EolentException.NotFound"/> when there is none (an id of another tenant is the same 404).</summary>
     public async Task<Booking> GetRequiredAsync(Guid id, CancellationToken cancellationToken)
         => await _store.GetAsync(id, cancellationToken).ConfigureAwait(false) ?? throw EolentException.NotFound();
+
+    /// <summary>Applies a change to a loaded Booking and saves it. The caller has already checked the precondition of the version.</summary>
+    public async Task UpdateAsync(Booking entity, UpdateBooking change, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        ArgumentNullException.ThrowIfNull(change);
+        new UpdateBookingValidator().Validate(change).ThrowIfInvalid();
+        if (change.AvailabilitySlotId is { } availabilitySlotId && await _availabilitySlotLookup.GetAsync(availabilitySlotId, cancellationToken).ConfigureAwait(false) is null)
+        {
+            throw new EolentValidationException([ValidationItem.Invalid("/availabilitySlotId")]);
+        }
+
+        if (change.Cleared.Contains("availabilitySlotId"))
+        {
+            throw new EolentValidationException([ValidationItem.Required("/availabilitySlotId")]);
+        }
+        var changed = false;
+        if (change.ResellerReference is not null)
+        {
+            entity.ResellerReference = change.ResellerReference;
+            changed = true;
+        }
+
+        if (change.Cleared.Contains("resellerReference"))
+        {
+            entity.ResellerReference = null;
+            changed = true;
+        }
+
+        if (change.AvailabilitySlotId is not null)
+        {
+            entity.AvailabilitySlotId = change.AvailabilitySlotId.Value;
+            changed = true;
+        }
+
+        if (changed)
+        {
+            entity.UpdatedAt = _time.GetUtcNow();
+        }
+
+        await _unit.CommitAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>How many rows of the current tenant pass the filter.</summary>
     public Task<int> CountAsync(BookingFilter filter, CancellationToken cancellationToken) => _store.CountAsync(filter, cancellationToken);

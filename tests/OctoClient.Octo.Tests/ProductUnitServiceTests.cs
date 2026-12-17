@@ -8,33 +8,12 @@ using Eolent.Kernel.Identifiers;
 using Eolent.Kernel.Persistence;
 using OctoClient.Octo.Application;
 using OctoClient.Octo.Contracts;
-using OctoClient.Octo.Domain;
 
 namespace OctoClient.Octo.Tests;
 
-/// <summary>The use cases of the ProductUnit, with the store replaced by a list in memory: the rules are tested without a database.</summary>
+/// <summary>The use cases of the ProductUnit, with the store replaced by the list in memory of <see cref="MemoryProductUnitStore"/>: the rules are tested without a database.</summary>
 public sealed class ProductUnitServiceTests
 {
-    private sealed class MemoryStore : IProductUnitStore
-    {
-        public List<ProductUnit> Rows { get; } = [];
-
-        public Task<ProductUnit?> GetAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(Rows.SingleOrDefault(r => r.Id == id));
-
-        public Task<IReadOnlyList<ProductUnit>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<ProductUnit>>([.. Rows.Where(r => ids.Contains(r.Id))]);
-
-        public Task<IReadOnlyList<ProductUnit>> SearchAsync(string text, int limit, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<ProductUnit>>([.. Rows.Where(r => r.SupplierId.Contains(text, StringComparison.OrdinalIgnoreCase)).Take(limit)]);
-
-        public Task<ProductUnitPage> ListAsync(int limit, ProductUnitPosition? after, ProductUnitFilter filter, CancellationToken cancellationToken)
-            => Task.FromResult(new ProductUnitPage([.. Rows.OrderByDescending(static r => r.CreatedAt).Take(limit)], Rows.Count > limit));
-
-        public Task<int> CountAsync(ProductUnitFilter filter, CancellationToken cancellationToken) => Task.FromResult(Rows.Count);
-
-        public void Add(ProductUnit entity) => Rows.Add(entity);
-    }
-
     private sealed class CountingUnit : IUnitOfWork
     {
         public int Commits { get; private set; }
@@ -64,11 +43,11 @@ public sealed class ProductUnitServiceTests
         public Task<IReadOnlyList<ProductOptionInfo>> SearchAsync(string text, int limit, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ProductOptionInfo>>([]);
     }
 
-    private static CreateProductUnit Valid() => new("Sample", "Sample", Guid.Parse("11111111-1111-4111-8111-111111111111"), "Sample", "Sample");
+    private static CreateProductUnit Valid() => new("Sample", "Sample", Guid.Parse("11111111-1111-4111-8111-111111111111"), "Sample");
 
-    private static (ProductUnitService Service, MemoryStore Store, CountingUnit Unit) Create()
+    private static (ProductUnitService Service, MemoryProductUnitStore Store, CountingUnit Unit) Create()
     {
-        var store = new MemoryStore();
+        var store = new MemoryProductUnitStore();
         var unit = new CountingUnit();
         return (new ProductUnitService(store, unit, new Ids(), TimeProvider.System, new KnownProductOptions()), store, unit);
     }
@@ -85,10 +64,10 @@ public sealed class ProductUnitServiceTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task A_SupplierId_that_is_empty_is_refused_and_nothing_is_stored(string text)
+    public async Task A_Name_that_is_empty_is_refused_and_nothing_is_stored(string text)
     {
         var (service, store, unit) = Create();
-        await Assert.ThrowsAsync<EolentValidationException>(() => service.CreateAsync(Valid() with { SupplierId = text }, CancellationToken.None));
+        await Assert.ThrowsAsync<EolentValidationException>(() => service.CreateAsync(Valid() with { Name = text }, CancellationToken.None));
         Assert.Empty(store.Rows);
         Assert.Equal(0, unit.Commits);
     }
@@ -113,7 +92,7 @@ public sealed class ProductUnitServiceTests
         var (service, _, unit) = Create();
         var created = await service.CreateAsync(Valid(), CancellationToken.None);
         await service.UpdateAsync(created, new UpdateProductUnit(), CancellationToken.None);
-        Assert.Equal("Sample", created.SupplierId);
+        Assert.Equal("Sample", created.Name);
         Assert.Equal(2, unit.Commits);
     }
 
@@ -122,8 +101,8 @@ public sealed class ProductUnitServiceTests
     {
         var (service, _, _) = Create();
         var created = await service.CreateAsync(Valid(), CancellationToken.None);
-        await service.UpdateAsync(created, new UpdateProductUnit { SupplierId = "Other" }, CancellationToken.None);
-        Assert.Equal("Other", created.SupplierId);
+        await service.UpdateAsync(created, new UpdateProductUnit { Name = "Other" }, CancellationToken.None);
+        Assert.Equal("Other", created.Name);
     }
 
     [Fact]
@@ -131,9 +110,9 @@ public sealed class ProductUnitServiceTests
     {
         var (service, _, _) = Create();
         var created = await service.CreateAsync(Valid(), CancellationToken.None);
-        await service.UpdateAsync(created, new UpdateProductUnit { Cleared = new HashSet<string> { "internalName" } }, CancellationToken.None);
-        Assert.Null(created.InternalName);
-        await Assert.ThrowsAsync<EolentValidationException>(() => service.UpdateAsync(created, new UpdateProductUnit { Cleared = new HashSet<string> { "supplierId" } }, CancellationToken.None));
+        await service.UpdateAsync(created, new UpdateProductUnit { Cleared = new HashSet<string> { "type" } }, CancellationToken.None);
+        Assert.Null(created.Type);
+        await Assert.ThrowsAsync<EolentValidationException>(() => service.UpdateAsync(created, new UpdateProductUnit { Cleared = new HashSet<string> { "name" } }, CancellationToken.None));
     }
 
     [Fact]
@@ -159,7 +138,7 @@ public sealed class ProductUnitServiceTests
     {
         var (service, _, _) = Create();
         var created = await service.CreateAsync(Valid(), CancellationToken.None);
-        var text = created.SupplierId!;
+        var text = created.Name!;
         Assert.Single(await service.FindAsync(text.ToUpperInvariant(), 10, CancellationToken.None));
         Assert.Single(await service.FindAsync(text.ToLowerInvariant(), 10, CancellationToken.None));
         Assert.Empty(await service.FindAsync(text + "-no-such-text", 10, CancellationToken.None));

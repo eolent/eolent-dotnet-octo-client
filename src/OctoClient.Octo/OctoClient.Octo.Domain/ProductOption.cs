@@ -15,16 +15,13 @@ public sealed class ProductOption : ITenantScoped, IVersioned
     public Guid TenantId { get; set; }
 
     /// <summary>The name.</summary>
-    public string? Name { get; set; }
+    public string Name { get; set; } = string.Empty;
 
     /// <summary>The supplierId.</summary>
     public string SupplierId { get; set; } = string.Empty;
 
     /// <summary>The productId.</summary>
     public Guid ProductId { get; set; }
-
-    /// <summary>The internalName.</summary>
-    public string? InternalName { get; set; }
 
     /// <summary>The isDefault.</summary>
     public bool? IsDefault { get; set; }

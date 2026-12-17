@@ -14,7 +14,7 @@ public sealed class ProductUnitApiTests
         _ = subject;
         var id = Guid.CreateVersion7();
         var now = DateTimeOffset.UtcNow;
-        await host.InTenantAsync(tenant, context => context.Set<ProductUnit>().Add(new ProductUnit { Id = id, SupplierId = "Sample", CreatedAt = now, UpdatedAt = now }));
+        await host.InTenantAsync(tenant, context => context.Set<ProductUnit>().Add(new ProductUnit { Id = id, Name = "Sample", CreatedAt = now, UpdatedAt = now }));
         return id;
     }
 

@@ -31,7 +31,7 @@ public interface IBookingUnitItemStore
     /// <summary>The rows with these ids.</summary>
     Task<IReadOnlyList<BookingUnitItem>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
-    /// <summary>The rows whose SupplierUnitId contains the text (the case does not matter), at most <paramref name="limit"/>.</summary>
+    /// <summary>The rows whose UnitType contains the text (the case does not matter), at most <paramref name="limit"/>.</summary>
     Task<IReadOnlyList<BookingUnitItem>> SearchAsync(string text, int limit, CancellationToken cancellationToken);
 
     /// <summary>A page of the current tenant's rows that pass the filter, newest first, after <paramref name="after"/> when given.</summary>
@@ -39,9 +39,6 @@ public interface IBookingUnitItemStore
 
     /// <summary>How many rows of the current tenant pass the filter: the total of a list that was asked for it.</summary>
     Task<int> CountAsync(BookingUnitItemFilter filter, CancellationToken cancellationToken);
-
-    /// <summary>The unit items of one booking, in the order they were added (not tracked).</summary>
-    Task<IReadOnlyList<BookingUnitItem>> ListForBookingAsync(Guid bookingId, CancellationToken cancellationToken);
 
     /// <summary>Starts tracking a new row; the unit of work saves it.</summary>
     void Add(BookingUnitItem entity);

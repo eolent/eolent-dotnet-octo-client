@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Net.Http;
-using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using Eolent.Kernel.Http;
@@ -14,12 +14,12 @@ using OctoClient.Octo.Application;
 namespace OctoClient.Octo.Infrastructure;
 
 /// <summary>
-/// The client of the OCTO supplier, registered with <c>AddEolentHttpClient</c>: timeouts, retries of safe calls only (GET; a POST is never repeated), a circuit breaker and logs without headers come from
-/// there (docs/integrations.md). The base address is the setting <c>Octo.Supplier.BaseAddress</c>, read for each request; the key (<c>Octo.Supplier.ApiKey</c>, a secret setting) is added by the kernel
-/// as <c>Authorization: Bearer</c> to the base address only: this code never reads or sends it. This code adds <c>Octo-Capabilities</c> and, in test mode, <c>Octo-Env: test</c>, from the settings.
-/// Every failure is a <see cref="SupplierCallException" />.
+/// The client of the OCTO supplier, registered with <c>AddEolentHttpClient</c>: timeouts, retries of safe calls only (<c>GET</c>; <c>POST /bookings</c> and the other posts are never repeated),
+/// a circuit breaker and logs without headers come from there (docs/integrations.md). The base address is the setting <c>Octo.Supplier.BaseAddress</c>; the kernel adds the credential, the
+/// <c>Octo-Capabilities</c> header and <c>Octo-Env: test</c> while the test mode is on: this code never reads or sends them. Paths are relative (no leading slash): the kernel puts the base address in
+/// front of them, so <c>https://api.ventrata.com/octo</c> keeps its <c>/octo</c> (checked against a recorder: <c>GET /octo/products?limit=100</c>).
 /// </summary>
-public sealed class SupplierClient(HttpClient http, ISupplierSettings settings) : ISupplierClient
+public sealed class SupplierClient(HttpClient http) : ISupplierClient
 {
     /// <summary>The client's name in logs and metrics.</summary>
     public const string Name = "Octo.Supplier";
@@ -30,149 +30,133 @@ public sealed class SupplierClient(HttpClient http, ISupplierSettings settings) 
     /// <summary>The secret setting with the API key; the kernel sends it (sent as Authorization: Bearer) to the base address only.</summary>
     public const string ApiKeySetting = "Octo.Supplier.ApiKey";
 
-    /// <summary>The largest page OCTO serves.</summary>
+    /// <summary>The page size of the lists (the most OCTO allows).</summary>
     public const int PageSize = 100;
 
-    // A supplier that keeps sending a cursor would hold the sync for ever: 1000 pages are 100 000 products.
-    private const int MaxPages = 1000;
-
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     /// <inheritdoc />
-    public async Task<IReadOnlyList<SupplierProduct>> GetProductsAsync(CancellationToken cancellationToken)
+    public async Task<SupplierPage<SupplierProduct>> GetProductsAsync(string? cursor, CancellationToken cancellationToken)
     {
-        var connection = await settings.GetAsync(cancellationToken).ConfigureAwait(false);
-        var products = new List<SupplierProduct>();
-        string? cursor = null;
-        for (var page = 0; page < MaxPages; page++)
-        {
-            var path = "products?limit=" + PageSize + (cursor is null ? string.Empty : CursorQuery(cursor));
-            var (body, next) = await GetAsync<List<ProductDto>>(path, connection, cancellationToken).ConfigureAwait(false);
-            products.AddRange(body.Select(Map));
-            if (string.IsNullOrEmpty(next))
-            {
-                return products;
-            }
-
-            cursor = next;
-        }
-
-        throw new SupplierCallException(SupplierFailure.Refused, "TOO_MANY_PAGES", 200, "The supplier kept sending Octo-Next-Page.");
-    }
-
-    /// <inheritdoc />
-    public async Task<IReadOnlyList<SupplierAvailability>> GetAvailabilityAsync(string productId, string optionId, DateOnly firstDate, DateOnly lastDate, CancellationToken cancellationToken)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(productId);
-        ArgumentException.ThrowIfNullOrEmpty(optionId);
-        var connection = await settings.GetAsync(cancellationToken).ConfigureAwait(false);
-        var query = new AvailabilityQueryDto(productId, optionId, firstDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), lastDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        using var request = new HttpRequestMessage(HttpMethod.Post, "availability") { Content = JsonContent.Create(query, options: Json) };
-
-        // A query: OCTO documents it as changing nothing, so a transient failure may repeat it (never so for POST /bookings).
-        request.SetRetryable();
-        var (body, _) = await SendAsync<List<AvailabilityDto>>(request, connection, cancellationToken).ConfigureAwait(false);
-        return [.. body.Select(Map)];
-    }
-
-    /// <inheritdoc />
-    public async Task<SupplierBooking> ReserveAsync(SupplierReservation reservation, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(reservation);
-        var body = new ReservationDto(reservation.Uuid, reservation.ProductId, reservation.OptionId, reservation.AvailabilityId, [.. reservation.UnitIds.Select(static u => new UnitItemDto(u))], reservation.ResellerReference);
-
-        // Not SetRetryable: a POST /bookings whose answer was lost may have made the booking, so it is never repeated (brief, decision 5).
-        return await SendBookingAsync(HttpMethod.Post, "bookings", body, cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <inheritdoc />
-    public Task<SupplierBooking> ConfirmAsync(Guid uuid, string fullName, string emailAddress, string? resellerReference, CancellationToken cancellationToken)
-        => SendBookingAsync(HttpMethod.Post, BookingPath(uuid) + "/confirm", new ConfirmDto(resellerReference, new ContactDto(fullName, emailAddress)), cancellationToken);
-
-    /// <inheritdoc />
-    public Task<SupplierBooking> CancelAsync(Guid uuid, string? reason, CancellationToken cancellationToken)
-        => SendBookingAsync(HttpMethod.Post, BookingPath(uuid) + "/cancel", new CancelDto(reason), cancellationToken);
-
-    /// <inheritdoc />
-    public Task<SupplierBooking> ExtendAsync(Guid uuid, CancellationToken cancellationToken)
-        => SendBookingAsync(HttpMethod.Post, BookingPath(uuid) + "/extend", new ExtendDto(), cancellationToken);
-
-    /// <inheritdoc />
-    public Task<SupplierBooking> GetBookingAsync(Guid uuid, CancellationToken cancellationToken)
-        => SendBookingAsync(HttpMethod.Get, BookingPath(uuid), null, cancellationToken);
-
-    private static string BookingPath(Guid uuid) => "bookings/" + uuid.ToString("D", CultureInfo.InvariantCulture);
-
-    private async Task<SupplierBooking> SendBookingAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
-    {
-        var connection = await settings.GetAsync(cancellationToken).ConfigureAwait(false);
-        using var request = new HttpRequestMessage(method, path);
-        if (body is not null)
-        {
-            request.Content = JsonContent.Create(body, body.GetType(), options: Json);
-        }
-
-        var (answer, _) = await SendAsync<BookingDto>(request, connection, cancellationToken).ConfigureAwait(false);
-        if (string.IsNullOrEmpty(answer.Status))
-        {
-            throw new SupplierCallException(SupplierFailure.Refused, "INVALID_RESPONSE", 200, "A booking without a status.");
-        }
-
-        return new SupplierBooking(answer.Uuid, answer.Status, answer.SupplierReference, answer.UtcExpiresAt);
-    }
-
-    private async Task<(T Body, string? NextPage)> GetAsync<T>(string path, SupplierConnection connection, CancellationToken cancellationToken)
-        where T : class
-    {
+        var path = $"products?limit={PageSize}" + (string.IsNullOrEmpty(cursor) ? string.Empty : "&page=" + Uri.EscapeDataString(cursor));
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
-        return await SendAsync<T>(request, connection, cancellationToken).ConfigureAwait(false);
+        var (body, next) = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        var items = Read(body, static node => node.AsArray().OfType<JsonObject>().Select(Product).ToList());
+        return new SupplierPage<SupplierProduct>(items, string.IsNullOrEmpty(next) ? null : next);
     }
 
-    private async Task<(T Body, string? NextPage)> SendAsync<T>(HttpRequestMessage request, SupplierConnection connection, CancellationToken cancellationToken)
-        where T : class
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<SupplierAvailability>> GetAvailabilityAsync(string productId, string optionId, DateOnly first, DateOnly last, CancellationToken cancellationToken)
     {
-        AddHeaders(request, connection);
+        var payload = new JsonObject
+        {
+            ["productId"] = productId,
+            ["optionId"] = optionId,
+            ["localDateStart"] = first.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["localDateEnd"] = last.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        };
+        using var request = Post("availability", payload);
+        var (body, _) = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        return Read(body, static node => node.AsArray().OfType<JsonObject>().Select(Availability).ToList());
+    }
+
+    /// <inheritdoc />
+    public Task<SupplierBooking> CreateBookingAsync(SupplierBookingRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var units = new JsonArray();
+        foreach (var unitId in request.UnitIds)
+        {
+            units.Add(new JsonObject { ["unitId"] = unitId });
+        }
+
+        var payload = new JsonObject
+        {
+            ["uuid"] = request.Uuid,
+            ["productId"] = request.ProductId,
+            ["optionId"] = request.OptionId,
+            ["availabilityId"] = request.AvailabilityId,
+            ["unitItems"] = units,
+        };
+        if (request.ResellerReference is not null)
+        {
+            payload["resellerReference"] = request.ResellerReference;
+        }
+
+        // A POST: the kernel's pipeline never repeats it (it is not marked SetRetryable), so a lost answer reaches the caller as NoAnswer.
+        return BookingAsync(Post("bookings", payload), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<SupplierBooking> ConfirmBookingAsync(string uuid, string fullName, string emailAddress, string? resellerReference, CancellationToken cancellationToken)
+    {
+        var payload = new JsonObject { ["contact"] = new JsonObject { ["fullName"] = fullName, ["emailAddress"] = emailAddress } };
+        if (resellerReference is not null)
+        {
+            payload["resellerReference"] = resellerReference;
+        }
+
+        return BookingAsync(Post($"bookings/{Uri.EscapeDataString(uuid)}/confirm", payload), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<SupplierBooking> CancelBookingAsync(string uuid, string? reason, CancellationToken cancellationToken)
+    {
+        var payload = new JsonObject();
+        if (reason is not null)
+        {
+            payload["reason"] = reason;
+        }
+
+        return BookingAsync(Post($"bookings/{Uri.EscapeDataString(uuid)}/cancel", payload), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<SupplierBooking> ExtendBookingAsync(string uuid, CancellationToken cancellationToken)
+        => BookingAsync(Post($"bookings/{Uri.EscapeDataString(uuid)}/extend", new JsonObject()), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<SupplierBooking> GetBookingAsync(string uuid, CancellationToken cancellationToken)
+        => BookingAsync(new HttpRequestMessage(HttpMethod.Get, $"bookings/{Uri.EscapeDataString(uuid)}"), cancellationToken);
+
+    private async Task<SupplierBooking> BookingAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        using (request)
+        {
+            var (body, _) = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+            return Read(body, static node => Booking(node.AsObject()));
+        }
+    }
+
+    private static HttpRequestMessage Post(string path, JsonObject payload)
+        => new(HttpMethod.Post, path) { Content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json") };
+
+    // Sends one request and returns the body and the Octo-Next-Page header; every failure becomes a SupplierCallException.
+    private async Task<(string Body, string? Next)> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
         HttpResponseMessage response;
         try
         {
-            response = await http.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
+            response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (Classify(exception, cancellationToken) is { } failure)
+        catch (OutgoingCallException failure)
         {
-            throw failure;
+            throw Map(failure);
         }
 
         using (response)
         {
-            string text;
+            string body;
             try
             {
-                text = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception exception) when (Classify(exception, cancellationToken) is { } failure)
+            catch (HttpRequestException lost)
             {
-                throw failure;
+                throw new SupplierCallException(SupplierFailure.NoAnswer, "NO_ANSWER", "The connection to the supplier was lost while its answer was read.", null, lost);
             }
 
-            var status = (int)response.StatusCode;
             if (!response.IsSuccessStatusCode)
             {
-                throw Refusal(status, text);
-            }
-
-            T? body;
-            try
-            {
-                body = JsonSerializer.Deserialize<T>(text, Json);
-            }
-            catch (JsonException exception)
-            {
-                throw new SupplierCallException(SupplierFailure.Refused, "INVALID_RESPONSE", status, "The supplier's answer is not OCTO JSON.", exception);
-            }
-
-            if (body is null)
-            {
-                throw new SupplierCallException(SupplierFailure.Refused, "INVALID_RESPONSE", status, "The supplier's answer is empty.");
+                throw Refusal((int)response.StatusCode, body);
             }
 
             var next = response.Headers.TryGetValues("Octo-Next-Page", out var values) ? values.FirstOrDefault() : null;
@@ -180,115 +164,95 @@ public sealed class SupplierClient(HttpClient http, ISupplierSettings settings) 
         }
     }
 
-    /// <summary>
-    /// The cursor of the next page, exactly as <c>Octo-Next-Page</c> gave it, URL-encoded. Ventrata's pagination page names the parameter <c>page</c>; the OCTO supplier this client is tested against
-    /// reads <c>cursor</c>. Both carry the same opaque value, so either kind of supplier reads the page it asked for (NOTES.md).
-    /// </summary>
-    internal static string CursorQuery(string cursor)
+    private static SupplierCallException Map(OutgoingCallException failure) => failure.Kind switch
     {
-        var value = Uri.EscapeDataString(cursor);
-        return "&page=" + value + "&cursor=" + value;
-    }
+        OutgoingCallFailureKind.NoAnswer => new SupplierCallException(SupplierFailure.NoAnswer, "NO_ANSWER", "The supplier did not answer (a timeout or a lost connection).", null, failure),
+        OutgoingCallFailureKind.CircuitOpen => new SupplierCallException(SupplierFailure.NotSent, "CIRCUIT_OPEN", "Calls to the supplier are paused after repeated failures; nothing was sent.", null, failure),
+        OutgoingCallFailureKind.NotConfigured => new SupplierCallException(SupplierFailure.NotSent, "NOT_CONFIGURED", "The supplier connection is not configured (its address or key); nothing was sent.", null, failure),
+        _ => Refusal(failure.StatusCode is { } status ? (int)status : 0, failure.ResponseBody),
+    };
 
-    /// <summary>The headers OCTO wants on every request: the capabilities (required, also when empty) and, in test mode, <c>Octo-Env: test</c>.</summary>
-    internal static void AddHeaders(HttpRequestMessage request, SupplierConnection connection)
+    // OCTO answers an error with { "error": "<code>", "errorMessage": "..." }; only those two fields are kept, never the rest of the body.
+    internal static SupplierCallException Refusal(int status, string? body)
     {
-        request.Headers.TryAddWithoutValidation("Octo-Capabilities", connection.Capabilities);
-        if (connection.TestMode)
-        {
-            request.Headers.TryAddWithoutValidation("Octo-Env", "test");
-        }
-    }
-
-    // Everything but the caller's own cancellation is a failure of the call; the caller's cancellation goes up as it is.
-    private static SupplierCallException? Classify(Exception exception, CancellationToken cancellationToken)
-    {
-        if (exception is OperationCanceledException && cancellationToken.IsCancellationRequested)
-        {
-            return null;
-        }
-
-        return exception switch
-        {
-            OutgoingCredentialMissingException missing => new SupplierCallException(SupplierFailure.NotConfigured, "NOT_CONFIGURED", null, "The setting " + missing.Setting + " has no value.", exception),
-            OutgoingAddressRefusedException => new SupplierCallException(SupplierFailure.NotConfigured, "ADDRESS_REFUSED", null, "The supplier's address is not allowed.", exception),
-            _ => new SupplierCallException(SupplierFailure.NoAnswer, "NO_ANSWER", null, "The supplier did not answer (" + exception.GetType().Name + ").", exception),
-        };
-    }
-
-    // An OCTO error body: { "error", "errorMessage", "errorCode"? }. Anything else keeps the HTTP status as the code.
-    internal static SupplierCallException Refusal(int status, string text)
-    {
-        string code = "HTTP_" + status;
-        string message = "The supplier answered " + status + ".";
+        string? code = null, message = null;
         try
         {
-            var error = JsonSerializer.Deserialize<ErrorDto>(text, Json);
-            if (!string.IsNullOrWhiteSpace(error?.Error))
+            if (!string.IsNullOrWhiteSpace(body) && JsonNode.Parse(body) is JsonObject error)
             {
-                code = string.IsNullOrWhiteSpace(error.ErrorCode) ? error.Error : error.Error + "/" + error.ErrorCode;
-                message = string.IsNullOrWhiteSpace(error.ErrorMessage) ? message : error.ErrorMessage;
+                code = Text(error, "error");
+                message = Text(error, "errorMessage");
             }
         }
         catch (JsonException)
         {
-            // Not an OCTO error body: the status is all we know.
+            // Not JSON: the status says enough.
         }
 
-        return new SupplierCallException(SupplierFailure.Refused, Cut(code, 100), status, Cut(message, 500));
+        return new SupplierCallException(SupplierFailure.Refused, code ?? $"HTTP_{status}", message ?? $"The supplier answered {status}.", status);
     }
 
-    private static string Cut(string text, int length) => text.Length <= length ? text : text[..length];
-
-    private static SupplierProduct Map(ProductDto product) => new(
-        product.Id ?? throw new SupplierCallException(SupplierFailure.Refused, "INVALID_RESPONSE", 200, "A product without an id."),
-        product.InternalName,
-        product.TimeZone,
-        product.DefaultCurrency,
-        product.AvailabilityType,
-        [.. (product.Options ?? []).Select(static o => new SupplierOption(
-            o.Id ?? throw new SupplierCallException(SupplierFailure.Refused, "INVALID_RESPONSE", 200, "An option without an id."),
-            o.InternalName,
-            o.Default ?? false,
-            [.. (o.Units ?? []).Select(static u => new SupplierUnit(
-                u.Id ?? throw new SupplierCallException(SupplierFailure.Refused, "INVALID_RESPONSE", 200, "A unit without an id."),
-                u.InternalName,
-                u.Type,
-                u.Reference))]))]);
-
-    private static SupplierAvailability Map(AvailabilityDto item)
+    private static T Read<T>(string body, Func<JsonNode, T> read)
     {
-        if (string.IsNullOrEmpty(item.Id) || string.IsNullOrEmpty(item.LocalDateTimeStart) || string.IsNullOrEmpty(item.Status))
+        try
         {
-            throw new SupplierCallException(SupplierFailure.Refused, "INVALID_RESPONSE", 200, "An availability without an id, a start or a status.");
+            return JsonNode.Parse(body) is { } node ? read(node) : throw new JsonException("The answer is empty.");
         }
-
-        return new SupplierAvailability(item.Id, item.LocalDateTimeStart, item.LocalDateTimeEnd, item.AllDay, item.Available, item.Status, item.Vacancies, item.Capacity);
+        catch (Exception unreadable) when (unreadable is JsonException or InvalidOperationException or FormatException)
+        {
+            // The supplier answered, but not in OCTO's shape: what it did is not known, as with no answer.
+            throw new SupplierCallException(SupplierFailure.NoAnswer, "UNREADABLE_ANSWER", "The supplier's answer could not be read.", null, unreadable);
+        }
     }
 
-    private sealed record AvailabilityQueryDto(string ProductId, string OptionId, string LocalDateStart, string LocalDateEnd);
+    private static SupplierProduct Product(JsonObject node)
+    {
+        var id = Id(node);
+        var options = (node["options"] as JsonArray)?.OfType<JsonObject>().Select(Option).ToList() ?? [];
+        return new SupplierProduct(id, NameOf(node, id), Text(node, "timeZone"), Text(node, "defaultCurrency"), options);
+    }
 
-    private sealed record AvailabilityDto(string? Id, string? LocalDateTimeStart, string? LocalDateTimeEnd, bool? AllDay, bool? Available, string? Status, int? Vacancies, int? Capacity);
+    private static SupplierOption Option(JsonObject node)
+    {
+        var id = Id(node);
+        var units = (node["units"] as JsonArray)?.OfType<JsonObject>().Select(Unit).ToList() ?? [];
+        return new SupplierOption(id, NameOf(node, id), node["default"] is JsonValue value && value.TryGetValue<bool>(out var isDefault) ? isDefault : null, units);
+    }
 
-    private sealed record ReservationDto(Guid Uuid, string ProductId, string OptionId, string AvailabilityId, List<UnitItemDto> UnitItems, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ResellerReference);
+    private static SupplierUnit Unit(JsonObject node)
+    {
+        var id = Id(node);
+        return new SupplierUnit(id, NameOf(node, id), Text(node, "type"));
+    }
 
-    private sealed record UnitItemDto(string UnitId);
+    private static SupplierAvailability Availability(JsonObject node) => new(
+        Id(node),
+        Text(node, "localDateTimeStart") ?? throw new FormatException("An availability without localDateTimeStart."),
+        Text(node, "localDateTimeEnd"),
+        Text(node, "status"),
+        Int(node, "vacancies"),
+        Int(node, "capacity"),
+        node["available"] is JsonValue value && value.TryGetValue<bool>(out var available) ? available : null);
 
-    private sealed record ConfirmDto([property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ResellerReference, ContactDto Contact);
+    private static SupplierBooking Booking(JsonObject node)
+    {
+        DateTimeOffset? expires = Text(node, "utcExpiresAt") is { } text && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : null;
+        return new SupplierBooking(Text(node, "uuid"), Text(node, "status"), Text(node, "supplierReference"), expires);
+    }
 
-    private sealed record ContactDto(string FullName, string EmailAddress);
+    // Identifiers are kept as sent, as text: a number is kept as its digits, never parsed into anything else.
+    private static string Id(JsonObject node) => Text(node, "id") ?? throw new FormatException("A record without an id.");
 
-    private sealed record CancelDto([property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Reason);
+    private static string NameOf(JsonObject node, string id) => Text(node, "internalName") ?? Text(node, "title") ?? Text(node, "reference") ?? id;
 
-    private sealed record ExtendDto;
+    private static string? Text(JsonObject node, string name) => node[name] is JsonValue value
+        ? value.GetValueKind() switch
+        {
+            JsonValueKind.String => value.GetValue<string>(),
+            JsonValueKind.Number => value.ToJsonString(),
+            _ => null,
+        }
+        : null;
 
-    private sealed record BookingDto(string? Uuid, string? Status, string? SupplierReference, DateTimeOffset? UtcExpiresAt);
-
-    private sealed record ErrorDto(string? Error, string? ErrorMessage, string? ErrorCode);
-
-    private sealed record ProductDto(string? Id, string? InternalName, string? TimeZone, string? DefaultCurrency, string? AvailabilityType, List<OptionDto>? Options);
-
-    private sealed record OptionDto(string? Id, string? InternalName, [property: JsonPropertyName("default")] bool? Default, List<UnitDto>? Units);
-
-    private sealed record UnitDto(string? Id, string? InternalName, string? Type, string? Reference);
+    private static int? Int(JsonObject node, string name) => node[name] is JsonValue value && value.GetValueKind() == JsonValueKind.Number && value.TryGetValue<int>(out var number) ? number : null;
 }

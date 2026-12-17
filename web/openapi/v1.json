@@ -419,6 +419,9 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "localDateTimeStart": {
+                            "type": "string"
+                          },
                           "supplierId": {
                             "type": "string"
                           },
@@ -426,33 +429,21 @@
                             "type": "string",
                             "format": "uuid"
                           },
-                          "localDate": {
-                            "type": "string",
-                            "format": "date"
-                          },
-                          "localDateTimeStart": {
-                            "type": "string"
-                          },
                           "localDateTimeEnd": {
                             "type": [
                               "string",
                               "null"
                             ]
                           },
-                          "allDay": {
-                            "type": [
-                              "boolean",
-                              "null"
-                            ]
-                          },
-                          "available": {
-                            "type": [
-                              "boolean",
-                              "null"
-                            ]
+                          "localDate": {
+                            "type": "string",
+                            "format": "date"
                           },
                           "status": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "vacancies": {
                             "type": [
@@ -463,6 +454,12 @@
                           "capacity": {
                             "type": [
                               "integer",
+                              "null"
+                            ]
+                          },
+                          "available": {
+                            "type": [
+                              "boolean",
                               "null"
                             ]
                           },
@@ -480,16 +477,15 @@
                         },
                         "required": [
                           "id",
+                          "localDateTimeStart",
                           "supplierId",
                           "productOptionId",
-                          "localDate",
-                          "localDateTimeStart",
                           "localDateTimeEnd",
-                          "allDay",
-                          "available",
+                          "localDate",
                           "status",
                           "vacancies",
                           "capacity",
+                          "available",
                           "version",
                           "createdAt",
                           "updatedAt"
@@ -587,6 +583,9 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "localDateTimeStart": {
+                      "type": "string"
+                    },
                     "supplierId": {
                       "type": "string"
                     },
@@ -594,33 +593,21 @@
                       "type": "string",
                       "format": "uuid"
                     },
-                    "localDate": {
-                      "type": "string",
-                      "format": "date"
-                    },
-                    "localDateTimeStart": {
-                      "type": "string"
-                    },
                     "localDateTimeEnd": {
                       "type": [
                         "string",
                         "null"
                       ]
                     },
-                    "allDay": {
-                      "type": [
-                        "boolean",
-                        "null"
-                      ]
-                    },
-                    "available": {
-                      "type": [
-                        "boolean",
-                        "null"
-                      ]
+                    "localDate": {
+                      "type": "string",
+                      "format": "date"
                     },
                     "status": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "vacancies": {
                       "type": [
@@ -631,6 +618,12 @@
                     "capacity": {
                       "type": [
                         "integer",
+                        "null"
+                      ]
+                    },
+                    "available": {
+                      "type": [
+                        "boolean",
                         "null"
                       ]
                     },
@@ -648,16 +641,15 @@
                   },
                   "required": [
                     "id",
+                    "localDateTimeStart",
                     "supplierId",
                     "productOptionId",
-                    "localDate",
-                    "localDateTimeStart",
                     "localDateTimeEnd",
-                    "allDay",
-                    "available",
+                    "localDate",
                     "status",
                     "vacancies",
                     "capacity",
+                    "available",
                     "version",
                     "createdAt",
                     "updatedAt"
@@ -803,12 +795,21 @@
                               "null"
                             ]
                           },
-                          "uuid": {
+                          "availabilitySlotId": {
                             "type": "string",
                             "format": "uuid"
                           },
+                          "uuid": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "status": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "supplierStatus": {
                             "type": [
@@ -822,32 +823,6 @@
                               "null"
                             ]
                           },
-                          "availabilitySlotId": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "productOptionId": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "availabilityId": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "supplierProductId": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "supplierOptionId": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
                           "utcExpiresAt": {
                             "type": [
                               "string",
@@ -855,19 +830,19 @@
                             ],
                             "format": "date-time"
                           },
-                          "fullName": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "emailAddress": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
                           "lastError": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "contactFullName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "contactEmailAddress": {
                             "type": [
                               "string",
                               "null"
@@ -901,19 +876,15 @@
                         "required": [
                           "id",
                           "resellerReference",
+                          "availabilitySlotId",
                           "uuid",
                           "status",
                           "supplierStatus",
                           "supplierReference",
-                          "availabilitySlotId",
-                          "productOptionId",
-                          "availabilityId",
-                          "supplierProductId",
-                          "supplierOptionId",
                           "utcExpiresAt",
-                          "fullName",
-                          "emailAddress",
                           "lastError",
+                          "contactFullName",
+                          "contactEmailAddress",
                           "readBackAttempts",
                           "nextReadBackAt",
                           "version",
@@ -1009,23 +980,23 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "resellerReference": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "availabilitySlotId": {
                     "type": [
                       "string",
                       "null"
                     ],
                     "format": "uuid"
-                  },
-                  "resellerReference": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
                   }
                 },
                 "required": [
-                  "availabilitySlotId",
-                  "resellerReference"
+                  "resellerReference",
+                  "availabilitySlotId"
                 ]
               }
             }
@@ -1049,12 +1020,21 @@
                         "null"
                       ]
                     },
-                    "uuid": {
+                    "availabilitySlotId": {
                       "type": "string",
                       "format": "uuid"
                     },
+                    "uuid": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "status": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "supplierStatus": {
                       "type": [
@@ -1068,32 +1048,6 @@
                         "null"
                       ]
                     },
-                    "availabilitySlotId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "productOptionId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "availabilityId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierProductId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierOptionId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "utcExpiresAt": {
                       "type": [
                         "string",
@@ -1101,19 +1055,19 @@
                       ],
                       "format": "date-time"
                     },
-                    "fullName": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "emailAddress": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "lastError": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactFullName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactEmailAddress": {
                       "type": [
                         "string",
                         "null"
@@ -1147,19 +1101,15 @@
                   "required": [
                     "id",
                     "resellerReference",
+                    "availabilitySlotId",
                     "uuid",
                     "status",
                     "supplierStatus",
                     "supplierReference",
-                    "availabilitySlotId",
-                    "productOptionId",
-                    "availabilityId",
-                    "supplierProductId",
-                    "supplierOptionId",
                     "utcExpiresAt",
-                    "fullName",
-                    "emailAddress",
                     "lastError",
+                    "contactFullName",
+                    "contactEmailAddress",
                     "readBackAttempts",
                     "nextReadBackAt",
                     "version",
@@ -1273,12 +1223,21 @@
                         "null"
                       ]
                     },
-                    "uuid": {
+                    "availabilitySlotId": {
                       "type": "string",
                       "format": "uuid"
                     },
+                    "uuid": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "status": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "supplierStatus": {
                       "type": [
@@ -1292,32 +1251,6 @@
                         "null"
                       ]
                     },
-                    "availabilitySlotId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "productOptionId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "availabilityId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierProductId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierOptionId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "utcExpiresAt": {
                       "type": [
                         "string",
@@ -1325,19 +1258,19 @@
                       ],
                       "format": "date-time"
                     },
-                    "fullName": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "emailAddress": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "lastError": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactFullName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactEmailAddress": {
                       "type": [
                         "string",
                         "null"
@@ -1371,19 +1304,15 @@
                   "required": [
                     "id",
                     "resellerReference",
+                    "availabilitySlotId",
                     "uuid",
                     "status",
                     "supplierStatus",
                     "supplierReference",
-                    "availabilitySlotId",
-                    "productOptionId",
-                    "availabilityId",
-                    "supplierProductId",
-                    "supplierOptionId",
                     "utcExpiresAt",
-                    "fullName",
-                    "emailAddress",
                     "lastError",
+                    "contactFullName",
+                    "contactEmailAddress",
                     "readBackAttempts",
                     "nextReadBackAt",
                     "version",
@@ -1451,7 +1380,7 @@
         "tags": [
           "octo"
         ],
-        "summary": "Cancels a hold or a confirmed booking at the supplier (reason optional). No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses.",
+        "summary": "Cancel a Booking.",
         "x-eolent-permission": "Octo.Bookings.Cancel",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -1492,7 +1421,7 @@
         },
         "responses": {
           "200": {
-            "description": "Cancels a hold or a confirmed booking at the supplier (reason optional). No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses.",
+            "description": "Cancel a Booking.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1508,12 +1437,21 @@
                         "null"
                       ]
                     },
-                    "uuid": {
+                    "availabilitySlotId": {
                       "type": "string",
                       "format": "uuid"
                     },
+                    "uuid": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "status": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "supplierStatus": {
                       "type": [
@@ -1527,32 +1465,6 @@
                         "null"
                       ]
                     },
-                    "availabilitySlotId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "productOptionId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "availabilityId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierProductId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierOptionId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "utcExpiresAt": {
                       "type": [
                         "string",
@@ -1560,19 +1472,19 @@
                       ],
                       "format": "date-time"
                     },
-                    "fullName": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "emailAddress": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "lastError": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactFullName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactEmailAddress": {
                       "type": [
                         "string",
                         "null"
@@ -1606,19 +1518,15 @@
                   "required": [
                     "id",
                     "resellerReference",
+                    "availabilitySlotId",
                     "uuid",
                     "status",
                     "supplierStatus",
                     "supplierReference",
-                    "availabilitySlotId",
-                    "productOptionId",
-                    "availabilityId",
-                    "supplierProductId",
-                    "supplierOptionId",
                     "utcExpiresAt",
-                    "fullName",
-                    "emailAddress",
                     "lastError",
+                    "contactFullName",
+                    "contactEmailAddress",
                     "readBackAttempts",
                     "nextReadBackAt",
                     "version",
@@ -1686,7 +1594,7 @@
         "tags": [
           "octo"
         ],
-        "summary": "Confirms a hold at the supplier with the lead traveller (fullName, emailAddress). No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses (lastError; the state stays).",
+        "summary": "Confirm a Booking.",
         "x-eolent-permission": "Octo.Bookings.Confirm",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -1712,16 +1620,10 @@
                 "type": "object",
                 "properties": {
                   "fullName": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
+                    "type": "string"
                   },
                   "emailAddress": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -1734,7 +1636,7 @@
         },
         "responses": {
           "200": {
-            "description": "Confirms a hold at the supplier with the lead traveller (fullName, emailAddress). No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses (lastError; the state stays).",
+            "description": "Confirm a Booking.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1750,12 +1652,21 @@
                         "null"
                       ]
                     },
-                    "uuid": {
+                    "availabilitySlotId": {
                       "type": "string",
                       "format": "uuid"
                     },
+                    "uuid": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "status": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "supplierStatus": {
                       "type": [
@@ -1769,32 +1680,6 @@
                         "null"
                       ]
                     },
-                    "availabilitySlotId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "productOptionId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "availabilityId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierProductId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierOptionId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "utcExpiresAt": {
                       "type": [
                         "string",
@@ -1802,19 +1687,19 @@
                       ],
                       "format": "date-time"
                     },
-                    "fullName": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "emailAddress": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "lastError": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactFullName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactEmailAddress": {
                       "type": [
                         "string",
                         "null"
@@ -1848,19 +1733,15 @@
                   "required": [
                     "id",
                     "resellerReference",
+                    "availabilitySlotId",
                     "uuid",
                     "status",
                     "supplierStatus",
                     "supplierReference",
-                    "availabilitySlotId",
-                    "productOptionId",
-                    "availabilityId",
-                    "supplierProductId",
-                    "supplierOptionId",
                     "utcExpiresAt",
-                    "fullName",
-                    "emailAddress",
                     "lastError",
+                    "contactFullName",
+                    "contactEmailAddress",
                     "readBackAttempts",
                     "nextReadBackAt",
                     "version",
@@ -1928,7 +1809,7 @@
         "tags": [
           "octo"
         ],
-        "summary": "Extends a hold at the supplier. No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses.",
+        "summary": "Extend a Booking.",
         "x-eolent-permission": "Octo.Bookings.Extend",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -1948,7 +1829,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Extends a hold at the supplier. No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses.",
+            "description": "Extend a Booking.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1964,12 +1845,21 @@
                         "null"
                       ]
                     },
-                    "uuid": {
+                    "availabilitySlotId": {
                       "type": "string",
                       "format": "uuid"
                     },
+                    "uuid": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "status": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "supplierStatus": {
                       "type": [
@@ -1983,32 +1873,6 @@
                         "null"
                       ]
                     },
-                    "availabilitySlotId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "productOptionId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "availabilityId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierProductId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierOptionId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "utcExpiresAt": {
                       "type": [
                         "string",
@@ -2016,19 +1880,19 @@
                       ],
                       "format": "date-time"
                     },
-                    "fullName": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "emailAddress": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "lastError": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactFullName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactEmailAddress": {
                       "type": [
                         "string",
                         "null"
@@ -2062,19 +1926,15 @@
                   "required": [
                     "id",
                     "resellerReference",
+                    "availabilitySlotId",
                     "uuid",
                     "status",
                     "supplierStatus",
                     "supplierReference",
-                    "availabilitySlotId",
-                    "productOptionId",
-                    "availabilityId",
-                    "supplierProductId",
-                    "supplierOptionId",
                     "utcExpiresAt",
-                    "fullName",
-                    "emailAddress",
                     "lastError",
+                    "contactFullName",
+                    "contactEmailAddress",
                     "readBackAttempts",
                     "nextReadBackAt",
                     "version",
@@ -2142,7 +2002,7 @@
         "tags": [
           "octo"
         ],
-        "summary": "Gives up an Unknown booking: Failed, without a call. 409 in any other state.",
+        "summary": "Mark failed a Booking.",
         "x-eolent-permission": "Octo.Bookings.MarkFailed",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -2162,7 +2022,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Gives up an Unknown booking: Failed, without a call. 409 in any other state.",
+            "description": "Mark failed a Booking.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2178,12 +2038,21 @@
                         "null"
                       ]
                     },
-                    "uuid": {
+                    "availabilitySlotId": {
                       "type": "string",
                       "format": "uuid"
                     },
+                    "uuid": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "status": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "supplierStatus": {
                       "type": [
@@ -2197,32 +2066,6 @@
                         "null"
                       ]
                     },
-                    "availabilitySlotId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "productOptionId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "availabilityId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierProductId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierOptionId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "utcExpiresAt": {
                       "type": [
                         "string",
@@ -2230,19 +2073,19 @@
                       ],
                       "format": "date-time"
                     },
-                    "fullName": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "emailAddress": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "lastError": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactFullName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactEmailAddress": {
                       "type": [
                         "string",
                         "null"
@@ -2276,19 +2119,15 @@
                   "required": [
                     "id",
                     "resellerReference",
+                    "availabilitySlotId",
                     "uuid",
                     "status",
                     "supplierStatus",
                     "supplierReference",
-                    "availabilitySlotId",
-                    "productOptionId",
-                    "availabilityId",
-                    "supplierProductId",
-                    "supplierOptionId",
                     "utcExpiresAt",
-                    "fullName",
-                    "emailAddress",
                     "lastError",
+                    "contactFullName",
+                    "contactEmailAddress",
                     "readBackAttempts",
                     "nextReadBackAt",
                     "version",
@@ -2356,7 +2195,7 @@
         "tags": [
           "octo"
         ],
-        "summary": "Reads the booking back from the supplier (GET /bookings/{uuid}) and copies its state; an Unknown booking the supplier does not have goes back to Draft. 409 when the supplier fails (the state stays).",
+        "summary": "Read back a Booking.",
         "x-eolent-permission": "Octo.Bookings.ReadBack",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -2376,7 +2215,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Reads the booking back from the supplier (GET /bookings/{uuid}) and copies its state; an Unknown booking the supplier does not have goes back to Draft. 409 when the supplier fails (the state stays).",
+            "description": "Read back a Booking.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2392,12 +2231,21 @@
                         "null"
                       ]
                     },
-                    "uuid": {
+                    "availabilitySlotId": {
                       "type": "string",
                       "format": "uuid"
                     },
+                    "uuid": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "status": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "supplierStatus": {
                       "type": [
@@ -2411,32 +2259,6 @@
                         "null"
                       ]
                     },
-                    "availabilitySlotId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "productOptionId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "availabilityId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierProductId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierOptionId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "utcExpiresAt": {
                       "type": [
                         "string",
@@ -2444,19 +2266,19 @@
                       ],
                       "format": "date-time"
                     },
-                    "fullName": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "emailAddress": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "lastError": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactFullName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactEmailAddress": {
                       "type": [
                         "string",
                         "null"
@@ -2490,19 +2312,15 @@
                   "required": [
                     "id",
                     "resellerReference",
+                    "availabilitySlotId",
                     "uuid",
                     "status",
                     "supplierStatus",
                     "supplierReference",
-                    "availabilitySlotId",
-                    "productOptionId",
-                    "availabilityId",
-                    "supplierProductId",
-                    "supplierOptionId",
                     "utcExpiresAt",
-                    "fullName",
-                    "emailAddress",
                     "lastError",
+                    "contactFullName",
+                    "contactEmailAddress",
                     "readBackAttempts",
                     "nextReadBackAt",
                     "version",
@@ -2570,7 +2388,7 @@
         "tags": [
           "octo"
         ],
-        "summary": "Sends a draft to the supplier (POST /bookings, never repeated): the supplier holds it (OnHold). No answer: Unknown, answered 200. 409 when the state does not allow it (nothing is sent) or the supplier refuses (lastError; the state stays).",
+        "summary": "Reserve a Booking.",
         "x-eolent-permission": "Octo.Bookings.Reserve",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -2590,7 +2408,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Sends a draft to the supplier (POST /bookings, never repeated): the supplier holds it (OnHold). No answer: Unknown, answered 200. 409 when the state does not allow it (nothing is sent) or the supplier refuses (lastError; the state stays).",
+            "description": "Reserve a Booking.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2606,12 +2424,21 @@
                         "null"
                       ]
                     },
-                    "uuid": {
+                    "availabilitySlotId": {
                       "type": "string",
                       "format": "uuid"
                     },
+                    "uuid": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "status": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "supplierStatus": {
                       "type": [
@@ -2625,32 +2452,6 @@
                         "null"
                       ]
                     },
-                    "availabilitySlotId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "productOptionId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "availabilityId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierProductId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "supplierOptionId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "utcExpiresAt": {
                       "type": [
                         "string",
@@ -2658,19 +2459,19 @@
                       ],
                       "format": "date-time"
                     },
-                    "fullName": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "emailAddress": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "lastError": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactFullName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "contactEmailAddress": {
                       "type": [
                         "string",
                         "null"
@@ -2704,19 +2505,15 @@
                   "required": [
                     "id",
                     "resellerReference",
+                    "availabilitySlotId",
                     "uuid",
                     "status",
                     "supplierStatus",
                     "supplierReference",
-                    "availabilitySlotId",
-                    "productOptionId",
-                    "availabilityId",
-                    "supplierProductId",
-                    "supplierOptionId",
                     "utcExpiresAt",
-                    "fullName",
-                    "emailAddress",
                     "lastError",
+                    "contactFullName",
+                    "contactEmailAddress",
                     "readBackAttempts",
                     "nextReadBackAt",
                     "version",
@@ -2859,7 +2656,7 @@
                             "type": "string",
                             "format": "uuid"
                           },
-                          "supplierUnitId": {
+                          "unitType": {
                             "type": [
                               "string",
                               "null"
@@ -2887,7 +2684,7 @@
                         },
                         "required": [
                           "id",
-                          "supplierUnitId",
+                          "unitType",
                           "bookingId",
                           "productUnitId",
                           "version",
@@ -2983,6 +2780,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "unitType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "bookingId": {
                     "type": [
                       "string",
@@ -2999,6 +2802,7 @@
                   }
                 },
                 "required": [
+                  "unitType",
                   "bookingId",
                   "productUnitId"
                 ]
@@ -3018,7 +2822,7 @@
                       "type": "string",
                       "format": "uuid"
                     },
-                    "supplierUnitId": {
+                    "unitType": {
                       "type": [
                         "string",
                         "null"
@@ -3046,7 +2850,7 @@
                   },
                   "required": [
                     "id",
-                    "supplierUnitId",
+                    "unitType",
                     "bookingId",
                     "productUnitId",
                     "version",
@@ -3252,7 +3056,7 @@
                       "type": "string",
                       "format": "uuid"
                     },
-                    "supplierUnitId": {
+                    "unitType": {
                       "type": [
                         "string",
                         "null"
@@ -3280,7 +3084,7 @@
                   },
                   "required": [
                     "id",
-                    "supplierUnitId",
+                    "unitType",
                     "bookingId",
                     "productUnitId",
                     "version",
@@ -4845,10 +4649,7 @@
                             "format": "uuid"
                           },
                           "name": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
+                            "type": "string"
                           },
                           "supplierId": {
                             "type": "string"
@@ -4856,12 +4657,6 @@
                           "productId": {
                             "type": "string",
                             "format": "uuid"
-                          },
-                          "internalName": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
                           },
                           "isDefault": {
                             "type": [
@@ -4886,7 +4681,6 @@
                           "name",
                           "supplierId",
                           "productId",
-                          "internalName",
                           "isDefault",
                           "version",
                           "createdAt",
@@ -4986,10 +4780,7 @@
                       "format": "uuid"
                     },
                     "name": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                      "type": "string"
                     },
                     "supplierId": {
                       "type": "string"
@@ -4997,12 +4788,6 @@
                     "productId": {
                       "type": "string",
                       "format": "uuid"
-                    },
-                    "internalName": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
                     },
                     "isDefault": {
                       "type": [
@@ -5027,7 +4812,6 @@
                     "name",
                     "supplierId",
                     "productId",
-                    "internalName",
                     "isDefault",
                     "version",
                     "createdAt",
@@ -5094,8 +4878,8 @@
         "tags": [
           "octo"
         ],
-        "summary": "Reads the option\u0027s availability from the supplier for the product\u0027s today and the days after it (days, default the setting Octo.Availability.Days) and replaces the option\u0027s slots in that window. 409 when the supplier fails; the slots then stay as they were.",
-        "x-eolent-permission": "Octo.AvailabilitySlots.Refresh",
+        "summary": "Refresh availability a ProductOption.",
+        "x-eolent-permission": "Octo.ProductOptions.RefreshAvailability",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
           {
@@ -5135,7 +4919,7 @@
         },
         "responses": {
           "200": {
-            "description": "Reads the option\u0027s availability from the supplier for the product\u0027s today and the days after it (days, default the setting Octo.Availability.Days) and replaces the option\u0027s slots in that window. 409 when the supplier fails; the slots then stay as they were.",
+            "description": "Refresh availability a ProductOption.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5280,12 +5064,6 @@
                           "supplierId": {
                             "type": "string"
                           },
-                          "internalName": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
                           "timeZone": {
                             "type": [
                               "string",
@@ -5293,12 +5071,6 @@
                             ]
                           },
                           "defaultCurrency": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "availabilityType": {
                             "type": [
                               "string",
                               "null"
@@ -5320,10 +5092,8 @@
                           "id",
                           "name",
                           "supplierId",
-                          "internalName",
                           "timeZone",
                           "defaultCurrency",
-                          "availabilityType",
                           "version",
                           "createdAt",
                           "updatedAt"
@@ -5391,7 +5161,7 @@
         "tags": [
           "octo"
         ],
-        "summary": "Runs the product sync with the supplier now: adds, updates and removes products with their options and units. 409 when the supplier fails; the mirror then stays as it was.",
+        "summary": "Sync the Products from the supplier now.",
         "x-eolent-permission": "Octo.Products.Sync",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -5401,7 +5171,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Runs the product sync with the supplier now: adds, updates and removes products with their options and units. 409 when the supplier fails; the mirror then stays as it was.",
+            "description": "Sync the Products from the supplier now.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5501,12 +5271,6 @@
                     "supplierId": {
                       "type": "string"
                     },
-                    "internalName": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "timeZone": {
                       "type": [
                         "string",
@@ -5514,12 +5278,6 @@
                       ]
                     },
                     "defaultCurrency": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "availabilityType": {
                       "type": [
                         "string",
                         "null"
@@ -5541,10 +5299,8 @@
                     "id",
                     "name",
                     "supplierId",
-                    "internalName",
                     "timeZone",
                     "defaultCurrency",
-                    "availabilityType",
                     "version",
                     "createdAt",
                     "updatedAt"
@@ -5684,11 +5440,8 @@
                             "type": "string",
                             "format": "uuid"
                           },
-                          "internalName": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
+                          "name": {
+                            "type": "string"
                           },
                           "supplierId": {
                             "type": "string"
@@ -5698,12 +5451,6 @@
                             "format": "uuid"
                           },
                           "type": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "reference": {
                             "type": [
                               "string",
                               "null"
@@ -5723,11 +5470,10 @@
                         },
                         "required": [
                           "id",
-                          "internalName",
+                          "name",
                           "supplierId",
                           "productOptionId",
                           "type",
-                          "reference",
                           "version",
                           "createdAt",
                           "updatedAt"
@@ -5825,11 +5571,8 @@
                       "type": "string",
                       "format": "uuid"
                     },
-                    "internalName": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                    "name": {
+                      "type": "string"
                     },
                     "supplierId": {
                       "type": "string"
@@ -5839,12 +5582,6 @@
                       "format": "uuid"
                     },
                     "type": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "reference": {
                       "type": [
                         "string",
                         "null"
@@ -5864,11 +5601,10 @@
                   },
                   "required": [
                     "id",
-                    "internalName",
+                    "name",
                     "supplierId",
                     "productOptionId",
                     "type",
-                    "reference",
                     "version",
                     "createdAt",
                     "updatedAt"

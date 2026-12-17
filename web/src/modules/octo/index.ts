@@ -34,17 +34,18 @@ export function octoModule(): ModuleRegistration<ComponentType> {
       { id: "octo.booking-unit-items.record", path: "/booking-unit-items/:id", component: BookingUnitItemPage, permission: "Octo.BookingUnitItems.Read" },
       // eolent:routes
     ],
-    // The three pages of the module: the products (with their options and units), the availability (an option's page, and the slots across options) and the bookings. Units and unit items are shown under
-    // their option and booking; their own routes stay, for links.
     menu: [
       { id: "octo.menu.products", label: "octo.product.menu", route: "octo.products", permission: "Octo.Products.Read" },
       { id: "octo.menu.product-options", label: "octo.productOption.menu", route: "octo.product-options", permission: "Octo.ProductOptions.Read" },
+      { id: "octo.menu.product-units", label: "octo.productUnit.menu", route: "octo.product-units", permission: "Octo.ProductUnits.Read" },
       { id: "octo.menu.availability-slots", label: "octo.availabilitySlot.menu", route: "octo.availability-slots", permission: "Octo.AvailabilitySlots.Read" },
       { id: "octo.menu.bookings", label: "octo.booking.menu", route: "octo.bookings", permission: "Octo.Bookings.Read" },
+      { id: "octo.menu.booking-unit-items", label: "octo.bookingUnitItem.menu", route: "octo.booking-unit-items", permission: "Octo.BookingUnitItems.Read" },
       // eolent:menu
     ],
     create: [
       { id: "octo.create.bookings", label: "octo.booking.new", route: "octo.bookings", permission: "Octo.Bookings.Create" },
+      { id: "octo.create.booking-unit-items", label: "octo.bookingUnitItem.new", route: "octo.booking-unit-items", permission: "Octo.BookingUnitItems.Create" },
       // eolent:create
     ],
   };

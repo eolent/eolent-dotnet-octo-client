@@ -7,7 +7,7 @@ namespace OctoClient.Octo.Contracts;
 
 /// <summary>What another module learns about a AvailabilitySlot: the facts it may keep a copy of in an issued document (ADR 0009, rule 4).</summary>
 /// <param name="Id">The identifier.</param>
-/// <param name="Name">What names the row (its SupplierId).</param>
+/// <param name="Name">What names the row (its LocalDateTimeStart).</param>
 public sealed record AvailabilitySlotInfo(Guid Id, string Name);
 
 /// <summary>
@@ -25,6 +25,6 @@ public interface IAvailabilitySlotLookup
     /// <summary>The rows with these ids (at most <see cref="MaxItems"/> ids); an id the current tenant does not own is left out.</summary>
     Task<IReadOnlyList<AvailabilitySlotInfo>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
-    /// <summary>The rows whose SupplierId contains the text (the case does not matter), at most <paramref name="limit"/> (1 to <see cref="MaxItems"/>).</summary>
+    /// <summary>The rows whose LocalDateTimeStart contains the text (the case does not matter), at most <paramref name="limit"/> (1 to <see cref="MaxItems"/>).</summary>
     Task<IReadOnlyList<AvailabilitySlotInfo>> SearchAsync(string text, int limit, CancellationToken cancellationToken);
 }

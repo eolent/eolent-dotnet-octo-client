@@ -21,19 +21,18 @@ function useAvailabilitySlotSpecs(): readonly FieldSpec[] {
   const t = useT();
   const readsProductOptions = usePermission("Octo.ProductOptions.Read");
   return [
+    { name: "localDateTimeStart", label: t("octo.availabilitySlot.field.localDateTimeStart"), required: true, maxLength: 40 },
     { name: "supplierId", label: t("octo.availabilitySlot.field.supplierId"), required: true, maxLength: 200 },
     { name: "productOptionId", label: t("octo.availabilitySlot.field.productOptionId"), required: true, format: "guid",
       labelField: "productOptionIdName",
       ...(readsProductOptions ? ({ display: "record", recordBase: "/product-options" } as const) : {}),
     },
-    { name: "localDate", label: t("octo.availabilitySlot.field.localDate"), type: "date", required: true, display: "date" },
-    { name: "localDateTimeStart", label: t("octo.availabilitySlot.field.localDateTimeStart"), required: true, maxLength: 40 },
     { name: "localDateTimeEnd", label: t("octo.availabilitySlot.field.localDateTimeEnd"), maxLength: 40 },
-    { name: "allDay", label: t("octo.availabilitySlot.field.allDay"), type: "checkbox", display: "boolean" },
-    { name: "available", label: t("octo.availabilitySlot.field.available"), type: "checkbox", display: "boolean" },
-    { name: "status", label: t("octo.availabilitySlot.field.status"), required: true, maxLength: 40 },
+    { name: "localDate", label: t("octo.availabilitySlot.field.localDate"), type: "date", required: true, display: "date" },
+    { name: "status", label: t("octo.availabilitySlot.field.status"), maxLength: 30 },
     { name: "vacancies", label: t("octo.availabilitySlot.field.vacancies"), type: "integer", display: "number" },
     { name: "capacity", label: t("octo.availabilitySlot.field.capacity"), type: "integer", display: "number" },
+    { name: "available", label: t("octo.availabilitySlot.field.available"), type: "checkbox", display: "boolean" },
   ];
 }
 
@@ -52,8 +51,8 @@ export function AvailabilitySlotPage(): ReactNode {
     (open: (id: string) => void) =>
       declaredColumns<AvailabilitySlotRow>(declared, [
         {
-          id: "supplierId",
-          header: t("octo.availabilitySlot.field.supplierId"),
+          id: "localDateTimeStart",
+          header: t("octo.availabilitySlot.field.localDateTimeStart"),
           hideable: false,
           filter: { kind: "text" },
           cell: (availabilitySlot) => (
@@ -66,9 +65,15 @@ export function AvailabilitySlotPage(): ReactNode {
                 open(availabilitySlot.id);
               }}
             >
-              {textOf(availabilitySlot.supplierId)}
+              {textOf(availabilitySlot.localDateTimeStart)}
             </RecordLink>
           ),
+        },
+        {
+          id: "supplierId",
+          header: t("octo.availabilitySlot.field.supplierId"),
+          filter: { kind: "text" },
+          cell: (availabilitySlot) => textOf(availabilitySlot.supplierId),
         },
         {
           id: "productOptionId",
@@ -83,21 +88,15 @@ export function AvailabilitySlotPage(): ReactNode {
             ),
         },
         {
-          id: "localDate",
-          header: t("octo.availabilitySlot.field.localDate"),
-          cell: (availabilitySlot) => textOf(availabilitySlot.localDate),
-        },
-        {
-          id: "localDateTimeStart",
-          header: t("octo.availabilitySlot.field.localDateTimeStart"),
-          filter: { kind: "text" },
-          cell: (availabilitySlot) => textOf(availabilitySlot.localDateTimeStart),
-        },
-        {
           id: "localDateTimeEnd",
           header: t("octo.availabilitySlot.field.localDateTimeEnd"),
           filter: { kind: "text" },
           cell: (availabilitySlot) => textOf(availabilitySlot.localDateTimeEnd),
+        },
+        {
+          id: "localDate",
+          header: t("octo.availabilitySlot.field.localDate"),
+          cell: (availabilitySlot) => textOf(availabilitySlot.localDate),
         },
         { id: "createdAt", header: t("shell.grid.created"), cell: (availabilitySlot) => date(availabilitySlot.createdAt) },
       ]),
@@ -142,13 +141,13 @@ function AvailabilitySlotDetail(props: { readonly id: string; readonly onChanged
           !readsProductOptions || textOf(availabilitySlot.productOptionId) === ""
             ? undefined
             : client.get("/api/v1/productoptions/{productoptionId}", { path: { productoptionId: textOf(availabilitySlot.productOptionId) }, signal }).then(
-                (found) => textOf(found.supplierId),
+                (found) => textOf(found.name),
                 () => undefined,
               ),
         ]);
         return { ...availabilitySlot, productOptionIdName };
       }}
-      title={(availabilitySlot) => textOf(availabilitySlot.supplierId)}
+      title={(availabilitySlot) => textOf(availabilitySlot.localDateTimeStart)}
       fields={useAvailabilitySlotSpecs()}
       related={[
         { id: "availability-slot-bookings", permission: "Octo.Bookings.Read", render: (availabilitySlot) => <AvailabilitySlotBookings availabilitySlotId={availabilitySlot.id} /> },

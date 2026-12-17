@@ -32,14 +32,14 @@ type CreateBody = operations["octoBookingUnitItemsCreate"]["requestBody"]["conte
 
 /** How the text of each field of the form becomes the value of the request body; the product unit is the open one. */
 const converters = {
-  supplierUnitId: asText,
+  unitType: asText,
   bookingId: asText,
 } satisfies Record<string, Converter>;
 
 function useProductUnitBookingUnitItemsSpecs(): readonly FieldSpec[] {
   const t = useT();
   return [
-    { name: "supplierUnitId", label: t("octo.bookingUnitItem.field.supplierUnitId"), maxLength: 200 },
+    { name: "unitType", label: t("octo.bookingUnitItem.field.unitType"), maxLength: 50 },
   ];
 }
 
@@ -76,7 +76,7 @@ function ProductUnitBookingUnitItemsList(props: { readonly productUnitId: string
           <Table aria-label={t("octo.bookingUnitItem.title")}>
             <TableHeader>
               <TableRow>
-                <TableHead>{t("octo.bookingUnitItem.field.supplierUnitId")}</TableHead>
+                <TableHead>{t("octo.bookingUnitItem.field.unitType")}</TableHead>
                 <TableHead>{t("octo.bookingUnitItem.field.bookingId")}</TableHead>
                 <TableHead>{t("octo.bookingUnitItem.remove")}</TableHead>
               </TableRow>
@@ -86,7 +86,7 @@ function ProductUnitBookingUnitItemsList(props: { readonly productUnitId: string
                 <TableRow key={bookingUnitItem.id}>
                   <TableCell>
                     <RecordLink base="/booking-unit-items" id={bookingUnitItem.id} variant="ghost" size="sm">
-                      {textOf(bookingUnitItem.supplierUnitId)}
+                      {textOf(bookingUnitItem.unitType)}
                     </RecordLink>
                   </TableCell>
                   <TableCell>

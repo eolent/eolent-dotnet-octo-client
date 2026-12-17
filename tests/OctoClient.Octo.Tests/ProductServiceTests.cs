@@ -8,33 +8,12 @@ using Eolent.Kernel.Identifiers;
 using Eolent.Kernel.Persistence;
 using OctoClient.Octo.Application;
 using OctoClient.Octo.Contracts;
-using OctoClient.Octo.Domain;
 
 namespace OctoClient.Octo.Tests;
 
-/// <summary>The use cases of the Product, with the store replaced by a list in memory: the rules are tested without a database.</summary>
+/// <summary>The use cases of the Product, with the store replaced by the list in memory of <see cref="MemoryProductStore"/>: the rules are tested without a database.</summary>
 public sealed class ProductServiceTests
 {
-    private sealed class MemoryStore : IProductStore
-    {
-        public List<Product> Rows { get; } = [];
-
-        public Task<Product?> GetAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(Rows.SingleOrDefault(r => r.Id == id));
-
-        public Task<IReadOnlyList<Product>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<Product>>([.. Rows.Where(r => ids.Contains(r.Id))]);
-
-        public Task<IReadOnlyList<Product>> SearchAsync(string text, int limit, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<Product>>([.. Rows.Where(r => r.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).Take(limit)]);
-
-        public Task<ProductPage> ListAsync(int limit, ProductPosition? after, ProductFilter filter, CancellationToken cancellationToken)
-            => Task.FromResult(new ProductPage([.. Rows.OrderByDescending(static r => r.CreatedAt).Take(limit)], Rows.Count > limit));
-
-        public Task<int> CountAsync(ProductFilter filter, CancellationToken cancellationToken) => Task.FromResult(Rows.Count);
-
-        public void Add(Product entity) => Rows.Add(entity);
-    }
-
     private sealed class CountingUnit : IUnitOfWork
     {
         public int Commits { get; private set; }
@@ -51,11 +30,11 @@ public sealed class ProductServiceTests
         public Guid NewId() => Guid.CreateVersion7();
     }
 
-    private static CreateProduct Valid() => new("Sample", "Sample", "Sample", "Sample", "Sam", "Sample");
+    private static CreateProduct Valid() => new("Sample", "Sample", "Sample", "Sam");
 
-    private static (ProductService Service, MemoryStore Store, CountingUnit Unit) Create()
+    private static (ProductService Service, MemoryProductStore Store, CountingUnit Unit) Create()
     {
-        var store = new MemoryStore();
+        var store = new MemoryProductStore();
         var unit = new CountingUnit();
         return (new ProductService(store, unit, new Ids(), TimeProvider.System), store, unit);
     }
@@ -104,8 +83,8 @@ public sealed class ProductServiceTests
     {
         var (service, _, _) = Create();
         var created = await service.CreateAsync(Valid(), CancellationToken.None);
-        await service.UpdateAsync(created, new UpdateProduct { Cleared = new HashSet<string> { "internalName" } }, CancellationToken.None);
-        Assert.Null(created.InternalName);
+        await service.UpdateAsync(created, new UpdateProduct { Cleared = new HashSet<string> { "timeZone" } }, CancellationToken.None);
+        Assert.Null(created.TimeZone);
         await Assert.ThrowsAsync<EolentValidationException>(() => service.UpdateAsync(created, new UpdateProduct { Cleared = new HashSet<string> { "name" } }, CancellationToken.None));
     }
 

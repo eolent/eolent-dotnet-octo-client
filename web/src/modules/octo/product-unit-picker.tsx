@@ -29,7 +29,7 @@ export function ProductUnitPicker(props: {
     async (query: string, signal: AbortSignal) => {
       const page = await client.get("/api/v1/productunits", { query: { limit: matches, ...(query === "" ? {} : { q: query }) }, signal });
       return {
-        options: page.items.map((record) => ({ id: record.id, name: textOf(record.supplierId) })),
+        options: page.items.map((record) => ({ id: record.id, name: textOf(record.name) })),
         more: page.items.length >= matches,
       };
     },
@@ -38,7 +38,7 @@ export function ProductUnitPicker(props: {
   const read = useCallback(
     async (id: string, signal: AbortSignal) => {
       const record = await client.get("/api/v1/productunits/{productunitId}", { path: { productunitId: id }, signal });
-      return { id: record.id, name: textOf(record.supplierId) };
+      return { id: record.id, name: textOf(record.name) };
     },
     [client],
   );
@@ -66,7 +66,7 @@ export function useProductUnitNames(ids: readonly string[]): (id: string) => str
   const read = useCallback(
     async (id: string, signal: AbortSignal) => {
       const record = await client.get("/api/v1/productunits/{productunitId}", { path: { productunitId: id }, signal });
-      return textOf(record.supplierId);
+      return textOf(record.name);
     },
     [client],
   );

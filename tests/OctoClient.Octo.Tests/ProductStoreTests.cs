@@ -119,4 +119,5 @@ public sealed class ProductStoreTests
         Assert.Equal(["One", "Three"], (await store.ListAsync(10, null, filter, CancellationToken.None)).Items.Select(static e => e.Name).Order(StringComparer.Ordinal));
         Assert.Equal(2, await store.CountAsync(filter, CancellationToken.None));
     }
+
 }

@@ -11,7 +11,7 @@
       "name": "name",
       "type": "string",
       "required": true,
-      "length": 400
+      "length": 200
     },
     {
       "name": "supplierId",
@@ -20,28 +20,16 @@
       "length": 200
     },
     {
-      "name": "internalName",
-      "type": "string",
-      "required": false,
-      "length": 400
-    },
-    {
       "name": "timeZone",
       "type": "string",
       "required": false,
-      "length": 100
+      "length": 64
     },
     {
       "name": "defaultCurrency",
       "type": "string",
       "required": false,
       "length": 3
-    },
-    {
-      "name": "availabilityType",
-      "type": "string",
-      "required": false,
-      "length": 50
     }
   ],
   "create": false,

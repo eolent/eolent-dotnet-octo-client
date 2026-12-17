@@ -14,8 +14,8 @@ public sealed class BookingUnitItem : ITenantScoped, IVersioned
     /// <summary>The tenant the row belongs to; the data layer stamps it and never lets it change.</summary>
     public Guid TenantId { get; set; }
 
-    /// <summary>The supplierUnitId.</summary>
-    public string? SupplierUnitId { get; set; }
+    /// <summary>The unitType.</summary>
+    public string? UnitType { get; set; }
 
     /// <summary>The bookingId.</summary>
     public Guid BookingId { get; set; }

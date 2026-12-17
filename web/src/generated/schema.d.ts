@@ -112,7 +112,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancels a hold or a confirmed booking at the supplier (reason optional). No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses. */
+        /** Cancel a Booking. */
         post: operations["octoBookingsCancel"];
         delete?: never;
         options?: never;
@@ -129,7 +129,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Confirms a hold at the supplier with the lead traveller (fullName, emailAddress). No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses (lastError; the state stays). */
+        /** Confirm a Booking. */
         post: operations["octoBookingsConfirm"];
         delete?: never;
         options?: never;
@@ -146,7 +146,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Extends a hold at the supplier. No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses. */
+        /** Extend a Booking. */
         post: operations["octoBookingsExtend"];
         delete?: never;
         options?: never;
@@ -163,7 +163,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Gives up an Unknown booking: Failed, without a call. 409 in any other state. */
+        /** Mark failed a Booking. */
         post: operations["octoBookingsMarkFailed"];
         delete?: never;
         options?: never;
@@ -180,7 +180,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reads the booking back from the supplier (GET /bookings/{uuid}) and copies its state; an Unknown booking the supplier does not have goes back to Draft. 409 when the supplier fails (the state stays). */
+        /** Read back a Booking. */
         post: operations["octoBookingsReadBack"];
         delete?: never;
         options?: never;
@@ -197,7 +197,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sends a draft to the supplier (POST /bookings, never repeated): the supplier holds it (OnHold). No answer: Unknown, answered 200. 409 when the state does not allow it (nothing is sent) or the supplier refuses (lastError; the state stays). */
+        /** Reserve a Booking. */
         post: operations["octoBookingsReserve"];
         delete?: never;
         options?: never;
@@ -455,7 +455,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reads the option's availability from the supplier for the product's today and the days after it (days, default the setting Octo.Availability.Days) and replaces the option's slots in that window. 409 when the supplier fails; the slots then stay as they were. */
+        /** Refresh availability a ProductOption. */
         post: operations["octoProductOptionsRefreshAvailability"];
         delete?: never;
         options?: never;
@@ -489,7 +489,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Runs the product sync with the supplier now: adds, updates and removes products with their options and units. 409 when the supplier fails; the mirror then stays as it was. */
+        /** Sync the Products from the supplier now. */
         post: operations["octoProductsSync"];
         delete?: never;
         options?: never;
@@ -789,18 +789,17 @@ export interface operations {
                         items: {
                             /** Format: uuid */
                             id: string;
+                            localDateTimeStart: string;
                             supplierId: string;
                             /** Format: uuid */
                             productOptionId: string;
+                            localDateTimeEnd: string | null;
                             /** Format: date */
                             localDate: string;
-                            localDateTimeStart: string;
-                            localDateTimeEnd: string | null;
-                            allDay: boolean | null;
-                            available: boolean | null;
-                            status: string;
+                            status: string | null;
                             vacancies: number | null;
                             capacity: number | null;
+                            available: boolean | null;
                             version: string;
                             /** Format: date-time */
                             createdAt: string;
@@ -864,18 +863,17 @@ export interface operations {
                     "application/json": {
                         /** Format: uuid */
                         id: string;
+                        localDateTimeStart: string;
                         supplierId: string;
                         /** Format: uuid */
                         productOptionId: string;
+                        localDateTimeEnd: string | null;
                         /** Format: date */
                         localDate: string;
-                        localDateTimeStart: string;
-                        localDateTimeEnd: string | null;
-                        allDay: boolean | null;
-                        available: boolean | null;
-                        status: string;
+                        status: string | null;
                         vacancies: number | null;
                         capacity: number | null;
+                        available: boolean | null;
                         version: string;
                         /** Format: date-time */
                         createdAt: string;
@@ -949,22 +947,16 @@ export interface operations {
                             id: string;
                             resellerReference: string | null;
                             /** Format: uuid */
-                            uuid: string;
-                            status: string;
+                            availabilitySlotId: string;
+                            uuid: string | null;
+                            status: string | null;
                             supplierStatus: string | null;
                             supplierReference: string | null;
-                            /** Format: uuid */
-                            availabilitySlotId: string;
-                            /** Format: uuid */
-                            productOptionId: string;
-                            availabilityId: string | null;
-                            supplierProductId: string | null;
-                            supplierOptionId: string | null;
                             /** Format: date-time */
                             utcExpiresAt: string | null;
-                            fullName: string | null;
-                            emailAddress: string | null;
                             lastError: string | null;
+                            contactFullName: string | null;
+                            contactEmailAddress: string | null;
                             readBackAttempts: number | null;
                             /** Format: date-time */
                             nextReadBackAt: string | null;
@@ -1022,9 +1014,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    resellerReference: string | null;
                     /** Format: uuid */
                     availabilitySlotId: string | null;
-                    resellerReference: string | null;
                 };
             };
         };
@@ -1042,22 +1034,16 @@ export interface operations {
                         id: string;
                         resellerReference: string | null;
                         /** Format: uuid */
-                        uuid: string;
-                        status: string;
+                        availabilitySlotId: string;
+                        uuid: string | null;
+                        status: string | null;
                         supplierStatus: string | null;
                         supplierReference: string | null;
-                        /** Format: uuid */
-                        availabilitySlotId: string;
-                        /** Format: uuid */
-                        productOptionId: string;
-                        availabilityId: string | null;
-                        supplierProductId: string | null;
-                        supplierOptionId: string | null;
                         /** Format: date-time */
                         utcExpiresAt: string | null;
-                        fullName: string | null;
-                        emailAddress: string | null;
                         lastError: string | null;
+                        contactFullName: string | null;
+                        contactEmailAddress: string | null;
                         readBackAttempts: number | null;
                         /** Format: date-time */
                         nextReadBackAt: string | null;
@@ -1140,22 +1126,16 @@ export interface operations {
                         id: string;
                         resellerReference: string | null;
                         /** Format: uuid */
-                        uuid: string;
-                        status: string;
+                        availabilitySlotId: string;
+                        uuid: string | null;
+                        status: string | null;
                         supplierStatus: string | null;
                         supplierReference: string | null;
-                        /** Format: uuid */
-                        availabilitySlotId: string;
-                        /** Format: uuid */
-                        productOptionId: string;
-                        availabilityId: string | null;
-                        supplierProductId: string | null;
-                        supplierOptionId: string | null;
                         /** Format: date-time */
                         utcExpiresAt: string | null;
-                        fullName: string | null;
-                        emailAddress: string | null;
                         lastError: string | null;
+                        contactFullName: string | null;
+                        contactEmailAddress: string | null;
                         readBackAttempts: number | null;
                         /** Format: date-time */
                         nextReadBackAt: string | null;
@@ -1222,7 +1202,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Cancels a hold or a confirmed booking at the supplier (reason optional). No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses. */
+            /** @description Cancel a Booking. */
             200: {
                 headers: {
                     /** @description The strong entity tag of the resource: its version in double quotes. */
@@ -1235,22 +1215,16 @@ export interface operations {
                         id: string;
                         resellerReference: string | null;
                         /** Format: uuid */
-                        uuid: string;
-                        status: string;
+                        availabilitySlotId: string;
+                        uuid: string | null;
+                        status: string | null;
                         supplierStatus: string | null;
                         supplierReference: string | null;
-                        /** Format: uuid */
-                        availabilitySlotId: string;
-                        /** Format: uuid */
-                        productOptionId: string;
-                        availabilityId: string | null;
-                        supplierProductId: string | null;
-                        supplierOptionId: string | null;
                         /** Format: date-time */
                         utcExpiresAt: string | null;
-                        fullName: string | null;
-                        emailAddress: string | null;
                         lastError: string | null;
+                        contactFullName: string | null;
+                        contactEmailAddress: string | null;
                         readBackAttempts: number | null;
                         /** Format: date-time */
                         nextReadBackAt: string | null;
@@ -1312,13 +1286,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    fullName: string | null;
-                    emailAddress: string | null;
+                    fullName: string;
+                    emailAddress: string;
                 };
             };
         };
         responses: {
-            /** @description Confirms a hold at the supplier with the lead traveller (fullName, emailAddress). No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses (lastError; the state stays). */
+            /** @description Confirm a Booking. */
             200: {
                 headers: {
                     /** @description The strong entity tag of the resource: its version in double quotes. */
@@ -1331,22 +1305,16 @@ export interface operations {
                         id: string;
                         resellerReference: string | null;
                         /** Format: uuid */
-                        uuid: string;
-                        status: string;
+                        availabilitySlotId: string;
+                        uuid: string | null;
+                        status: string | null;
                         supplierStatus: string | null;
                         supplierReference: string | null;
-                        /** Format: uuid */
-                        availabilitySlotId: string;
-                        /** Format: uuid */
-                        productOptionId: string;
-                        availabilityId: string | null;
-                        supplierProductId: string | null;
-                        supplierOptionId: string | null;
                         /** Format: date-time */
                         utcExpiresAt: string | null;
-                        fullName: string | null;
-                        emailAddress: string | null;
                         lastError: string | null;
+                        contactFullName: string | null;
+                        contactEmailAddress: string | null;
                         readBackAttempts: number | null;
                         /** Format: date-time */
                         nextReadBackAt: string | null;
@@ -1407,7 +1375,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Extends a hold at the supplier. No answer: Unknown, answered 200. 409 when the state does not allow it or the supplier refuses. */
+            /** @description Extend a Booking. */
             200: {
                 headers: {
                     /** @description The strong entity tag of the resource: its version in double quotes. */
@@ -1420,22 +1388,16 @@ export interface operations {
                         id: string;
                         resellerReference: string | null;
                         /** Format: uuid */
-                        uuid: string;
-                        status: string;
+                        availabilitySlotId: string;
+                        uuid: string | null;
+                        status: string | null;
                         supplierStatus: string | null;
                         supplierReference: string | null;
-                        /** Format: uuid */
-                        availabilitySlotId: string;
-                        /** Format: uuid */
-                        productOptionId: string;
-                        availabilityId: string | null;
-                        supplierProductId: string | null;
-                        supplierOptionId: string | null;
                         /** Format: date-time */
                         utcExpiresAt: string | null;
-                        fullName: string | null;
-                        emailAddress: string | null;
                         lastError: string | null;
+                        contactFullName: string | null;
+                        contactEmailAddress: string | null;
                         readBackAttempts: number | null;
                         /** Format: date-time */
                         nextReadBackAt: string | null;
@@ -1496,7 +1458,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Gives up an Unknown booking: Failed, without a call. 409 in any other state. */
+            /** @description Mark failed a Booking. */
             200: {
                 headers: {
                     /** @description The strong entity tag of the resource: its version in double quotes. */
@@ -1509,22 +1471,16 @@ export interface operations {
                         id: string;
                         resellerReference: string | null;
                         /** Format: uuid */
-                        uuid: string;
-                        status: string;
+                        availabilitySlotId: string;
+                        uuid: string | null;
+                        status: string | null;
                         supplierStatus: string | null;
                         supplierReference: string | null;
-                        /** Format: uuid */
-                        availabilitySlotId: string;
-                        /** Format: uuid */
-                        productOptionId: string;
-                        availabilityId: string | null;
-                        supplierProductId: string | null;
-                        supplierOptionId: string | null;
                         /** Format: date-time */
                         utcExpiresAt: string | null;
-                        fullName: string | null;
-                        emailAddress: string | null;
                         lastError: string | null;
+                        contactFullName: string | null;
+                        contactEmailAddress: string | null;
                         readBackAttempts: number | null;
                         /** Format: date-time */
                         nextReadBackAt: string | null;
@@ -1585,7 +1541,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Reads the booking back from the supplier (GET /bookings/{uuid}) and copies its state; an Unknown booking the supplier does not have goes back to Draft. 409 when the supplier fails (the state stays). */
+            /** @description Read back a Booking. */
             200: {
                 headers: {
                     /** @description The strong entity tag of the resource: its version in double quotes. */
@@ -1598,22 +1554,16 @@ export interface operations {
                         id: string;
                         resellerReference: string | null;
                         /** Format: uuid */
-                        uuid: string;
-                        status: string;
+                        availabilitySlotId: string;
+                        uuid: string | null;
+                        status: string | null;
                         supplierStatus: string | null;
                         supplierReference: string | null;
-                        /** Format: uuid */
-                        availabilitySlotId: string;
-                        /** Format: uuid */
-                        productOptionId: string;
-                        availabilityId: string | null;
-                        supplierProductId: string | null;
-                        supplierOptionId: string | null;
                         /** Format: date-time */
                         utcExpiresAt: string | null;
-                        fullName: string | null;
-                        emailAddress: string | null;
                         lastError: string | null;
+                        contactFullName: string | null;
+                        contactEmailAddress: string | null;
                         readBackAttempts: number | null;
                         /** Format: date-time */
                         nextReadBackAt: string | null;
@@ -1674,7 +1624,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sends a draft to the supplier (POST /bookings, never repeated): the supplier holds it (OnHold). No answer: Unknown, answered 200. 409 when the state does not allow it (nothing is sent) or the supplier refuses (lastError; the state stays). */
+            /** @description Reserve a Booking. */
             200: {
                 headers: {
                     /** @description The strong entity tag of the resource: its version in double quotes. */
@@ -1687,22 +1637,16 @@ export interface operations {
                         id: string;
                         resellerReference: string | null;
                         /** Format: uuid */
-                        uuid: string;
-                        status: string;
+                        availabilitySlotId: string;
+                        uuid: string | null;
+                        status: string | null;
                         supplierStatus: string | null;
                         supplierReference: string | null;
-                        /** Format: uuid */
-                        availabilitySlotId: string;
-                        /** Format: uuid */
-                        productOptionId: string;
-                        availabilityId: string | null;
-                        supplierProductId: string | null;
-                        supplierOptionId: string | null;
                         /** Format: date-time */
                         utcExpiresAt: string | null;
-                        fullName: string | null;
-                        emailAddress: string | null;
                         lastError: string | null;
+                        contactFullName: string | null;
+                        contactEmailAddress: string | null;
                         readBackAttempts: number | null;
                         /** Format: date-time */
                         nextReadBackAt: string | null;
@@ -1777,7 +1721,7 @@ export interface operations {
                         items: {
                             /** Format: uuid */
                             id: string;
-                            supplierUnitId: string | null;
+                            unitType: string | null;
                             /** Format: uuid */
                             bookingId: string;
                             /** Format: uuid */
@@ -1836,6 +1780,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    unitType: string | null;
                     /** Format: uuid */
                     bookingId: string | null;
                     /** Format: uuid */
@@ -1855,7 +1800,7 @@ export interface operations {
                     "application/json": {
                         /** Format: uuid */
                         id: string;
-                        supplierUnitId: string | null;
+                        unitType: string | null;
                         /** Format: uuid */
                         bookingId: string;
                         /** Format: uuid */
@@ -1937,7 +1882,7 @@ export interface operations {
                     "application/json": {
                         /** Format: uuid */
                         id: string;
-                        supplierUnitId: string | null;
+                        unitType: string | null;
                         /** Format: uuid */
                         bookingId: string;
                         /** Format: uuid */
@@ -2840,11 +2785,10 @@ export interface operations {
                         items: {
                             /** Format: uuid */
                             id: string;
-                            name: string | null;
+                            name: string;
                             supplierId: string;
                             /** Format: uuid */
                             productId: string;
-                            internalName: string | null;
                             isDefault: boolean | null;
                             version: string;
                             /** Format: date-time */
@@ -2909,11 +2853,10 @@ export interface operations {
                     "application/json": {
                         /** Format: uuid */
                         id: string;
-                        name: string | null;
+                        name: string;
                         supplierId: string;
                         /** Format: uuid */
                         productId: string;
-                        internalName: string | null;
                         isDefault: boolean | null;
                         version: string;
                         /** Format: date-time */
@@ -2978,7 +2921,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Reads the option's availability from the supplier for the product's today and the days after it (days, default the setting Octo.Availability.Days) and replaces the option's slots in that window. 409 when the supplier fails; the slots then stay as they were. */
+            /** @description Refresh availability a ProductOption. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3054,10 +2997,8 @@ export interface operations {
                             id: string;
                             name: string;
                             supplierId: string;
-                            internalName: string | null;
                             timeZone: string | null;
                             defaultCurrency: string | null;
-                            availabilityType: string | null;
                             version: string;
                             /** Format: date-time */
                             createdAt: string;
@@ -3108,7 +3049,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Runs the product sync with the supplier now: adds, updates and removes products with their options and units. 409 when the supplier fails; the mirror then stays as it was. */
+            /** @description Sync the Products from the supplier now. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3174,10 +3115,8 @@ export interface operations {
                         id: string;
                         name: string;
                         supplierId: string;
-                        internalName: string | null;
                         timeZone: string | null;
                         defaultCurrency: string | null;
-                        availabilityType: string | null;
                         version: string;
                         /** Format: date-time */
                         createdAt: string;
@@ -3249,12 +3188,11 @@ export interface operations {
                         items: {
                             /** Format: uuid */
                             id: string;
-                            internalName: string | null;
+                            name: string;
                             supplierId: string;
                             /** Format: uuid */
                             productOptionId: string;
                             type: string | null;
-                            reference: string | null;
                             version: string;
                             /** Format: date-time */
                             createdAt: string;
@@ -3318,12 +3256,11 @@ export interface operations {
                     "application/json": {
                         /** Format: uuid */
                         id: string;
-                        internalName: string | null;
+                        name: string;
                         supplierId: string;
                         /** Format: uuid */
                         productOptionId: string;
                         type: string | null;
-                        reference: string | null;
                         version: string;
                         /** Format: date-time */
                         createdAt: string;

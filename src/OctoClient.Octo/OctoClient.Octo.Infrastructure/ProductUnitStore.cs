@@ -22,15 +22,14 @@ public sealed class ProductUnitModel : IModuleModel
             entity.ToTable("octo_productunits");
             entity.HasKey(static e => e.Id);
             entity.Property(static e => e.Id).ValueGeneratedNever();
-            entity.Property(static e => e.InternalName).HasMaxLength(CreateProductUnitValidator.InternalNameLength);
+            entity.Property(static e => e.Name).HasMaxLength(CreateProductUnitValidator.NameLength).IsRequired();
             entity.Property(static e => e.SupplierId).HasMaxLength(CreateProductUnitValidator.SupplierIdLength).IsRequired();
             entity.Property(static e => e.ProductOptionId);
             entity.Property(static e => e.Type).HasMaxLength(CreateProductUnitValidator.TypeLength);
-            entity.Property(static e => e.Reference).HasMaxLength(CreateProductUnitValidator.ReferenceLength);
-            // The supplier's unit id is unique within its option only.
-            entity.HasIndex(static e => new { e.TenantId, e.ProductOptionId, e.SupplierId }).IsUnique();
+            entity.HasIndex(static e => new { e.TenantId, e.Name });
             entity.HasIndex(static e => new { e.TenantId, e.CreatedAt });
-            entity.HasIndex(static e => new { e.TenantId, e.ProductOptionId });
+
+            entity.HasIndex(static e => new { e.TenantId, e.ProductOptionId, e.SupplierId }).IsUnique();
         });
     }
 }
@@ -68,8 +67,8 @@ public sealed class EfProductUnitStore : IProductUnitStore
         // The analyzers ask for a culture and for a StringComparison overload of Contains. EF Core translates neither, and the Npgsql provider does not translate ToLowerInvariant either; ToLower() becomes lower() on both sides. Test on PostgreSQL before removing this pragma.
 #pragma warning disable CA1304, CA1311, CA1862
         return await _context.Set<ProductUnit>().AsNoTracking()
-            .Where(e => e.SupplierId.ToLower().Contains(needle))
-            .OrderBy(static e => e.SupplierId).ThenBy(static e => e.Id)
+            .Where(e => e.Name.ToLower().Contains(needle))
+            .OrderBy(static e => e.Name).ThenBy(static e => e.Id)
             .Take(limit)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 #pragma warning restore CA1304, CA1311, CA1862
@@ -119,5 +118,17 @@ public sealed class EfProductUnitStore : IProductUnitStore
     {
         ArgumentNullException.ThrowIfNull(entity);
         _context.Set<ProductUnit>().Add(entity);
+    }
+
+    /// <inheritdoc />
+    public Task<ProductUnit?> FindByKeyAsync(Guid productOptionId, string supplierId, CancellationToken cancellationToken)
+        => _context.Set<ProductUnit>().SingleOrDefaultAsync(e => e.ProductOptionId == productOptionId && e.SupplierId == supplierId, cancellationToken);
+
+    /// <inheritdoc />
+    public Task RemoveAsync(ProductUnit entity, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        _context.Set<ProductUnit>().Remove(entity);
+        return Task.CompletedTask;
     }
 }

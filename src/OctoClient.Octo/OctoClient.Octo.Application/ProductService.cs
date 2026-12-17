@@ -40,7 +40,7 @@ public sealed class ProductService : IProductLookup
         new CreateProductValidator().Validate(request).ThrowIfInvalid();
 
         var now = _time.GetUtcNow();
-        var entity = new Product { Id = _ids.NewId(), Name = request.Name, SupplierId = request.SupplierId, InternalName = request.InternalName, TimeZone = request.TimeZone, DefaultCurrency = request.DefaultCurrency, AvailabilityType = request.AvailabilityType, CreatedAt = now, UpdatedAt = now };
+        var entity = new Product { Id = _ids.NewId(), Name = request.Name, SupplierId = request.SupplierId, TimeZone = request.TimeZone, DefaultCurrency = request.DefaultCurrency, CreatedAt = now, UpdatedAt = now };
         _store.Add(entity);
         await _unit.CommitAsync(cancellationToken).ConfigureAwait(false);
         return entity;
@@ -79,18 +79,6 @@ public sealed class ProductService : IProductLookup
             changed = true;
         }
 
-        if (change.InternalName is not null)
-        {
-            entity.InternalName = change.InternalName;
-            changed = true;
-        }
-
-        if (change.Cleared.Contains("internalName"))
-        {
-            entity.InternalName = null;
-            changed = true;
-        }
-
         if (change.TimeZone is not null)
         {
             entity.TimeZone = change.TimeZone;
@@ -112,18 +100,6 @@ public sealed class ProductService : IProductLookup
         if (change.Cleared.Contains("defaultCurrency"))
         {
             entity.DefaultCurrency = null;
-            changed = true;
-        }
-
-        if (change.AvailabilityType is not null)
-        {
-            entity.AvailabilityType = change.AvailabilityType;
-            changed = true;
-        }
-
-        if (change.Cleared.Contains("availabilityType"))
-        {
-            entity.AvailabilityType = null;
             changed = true;
         }
 

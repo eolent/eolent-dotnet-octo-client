@@ -10,8 +10,8 @@
     {
       "name": "name",
       "type": "string",
-      "required": false,
-      "length": 400
+      "required": true,
+      "length": 200
     },
     {
       "name": "supplierId",
@@ -24,12 +24,6 @@
       "type": "guid",
       "required": true,
       "reference": "Product"
-    },
-    {
-      "name": "internalName",
-      "type": "string",
-      "required": false,
-      "length": 400
     },
     {
       "name": "isDefault",

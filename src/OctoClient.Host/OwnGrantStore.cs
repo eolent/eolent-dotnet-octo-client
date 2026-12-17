@@ -29,7 +29,8 @@ public sealed class OwnGrantStore : IGrantStore
     /// <inheritdoc />
     public Task<Grants> GetGrantsAsync(Guid principalId, Guid? tenantId, CancellationToken cancellationToken)
     {
-        if (!_administrators.Contains(principalId))
+        // An administrator holds the grants of a tenant only: with no tenant (a host request) nobody holds anything.
+        if (tenantId is null || !_administrators.Contains(principalId))
         {
             return Task.FromResult(Grants.None);
         }

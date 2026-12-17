@@ -8,7 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
-using Eolent.Kernel.Http;
+using Eolent.Kernel.Outgoing;
 using OctoClient.Octo.Application;
 
 namespace OctoClient.Octo.Infrastructure;

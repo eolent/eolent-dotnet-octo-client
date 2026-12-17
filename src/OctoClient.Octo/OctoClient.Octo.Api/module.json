@@ -1,7 +1,7 @@
 {
   "manifestVersion": "0.2",
   "name": "octo",
-  "version": "0.2.0-alpha.11.src",
+  "version": "0.2.0-alpha.12",
   "displayName": "Octo",
   "description": "A client of an OCTO supplier: a mirror of its products and availability, and bookings sent to it.",
   "permissions": [

@@ -20,6 +20,9 @@ jobs:
       - name: Build, format, test
         run: |
           source .harness/.cache/eolent-env.sh
-          dotnet build OctoClient.slnx -warnaserror
+          # Eolent packed from source is a new package on every machine (the package stores its files' times), so its hash never
+          # matches the lock files' one: re-evaluate the lock files here. Drop --force-evaluate once the app uses a published release.
+          dotnet restore OctoClient.slnx --force-evaluate
+          dotnet build OctoClient.slnx -warnaserror --no-restore
           dotnet format OctoClient.slnx --verify-no-changes --no-restore
           dotnet test OctoClient.slnx --no-build

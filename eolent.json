@@ -1,6 +1,6 @@
 {
   "stack": "dotnet",
-  "eolentVersion": "0.2.0-alpha.11.src",
+  "eolentVersion": "0.2.0-alpha.12",
   "name": "OctoClient",
   "database": "postgresql"
 }
